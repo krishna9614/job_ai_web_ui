@@ -140,7 +140,7 @@ function LanguageInput({ values, onChange }: { values: Lang[]; onChange: (v: Lan
       ))}
       {open && values.length < 20 ? (
         <>
-          <input autoFocus value={name} placeholder="Language" aria-label="Language" maxLength={100} onChange={(e) => setName(e.target.value)} onKeyDown={onKeyDown} />
+          <input autoFocus value={name} placeholder="e.g. English" aria-label="Language" maxLength={100} onChange={(e) => setName(e.target.value)} onKeyDown={onKeyDown} />
           <select
             aria-label="Proficiency"
             className="tag-add"
@@ -370,10 +370,10 @@ export function AdditionalStep() {
           <div className="grid-3">
             <TextField id="cert-name" label="Certification name" required value={cert.certification_name} placeholder="AWS Certified Developer" maxLength={250} onChange={(e) => setCert({ ...cert, certification_name: e.target.value })} />
             <TextField id="cert-issuer" label="Issuing organization" value={cert.issuing_organization ?? ""} placeholder="Amazon Web Services" maxLength={250} onChange={(e) => setCert({ ...cert, issuing_organization: e.target.value || null })} />
-            <TextField id="cert-id" label="Credential ID" value={cert.credential_id ?? ""} placeholder="Optional" maxLength={200} onChange={(e) => setCert({ ...cert, credential_id: e.target.value || null })} />
+            <TextField id="cert-id" label="Credential ID" value={cert.credential_id ?? ""} placeholder="UX-123456" maxLength={200} onChange={(e) => setCert({ ...cert, credential_id: e.target.value || null })} />
             <TextField id="cert-issued" label="Issue date" type="month" value={toMonth(cert.issue_date)} onChange={(e) => setCert({ ...cert, issue_date: fromMonth(e.target.value) })} />
             <TextField id="cert-expires" label="Expiry date" type="month" value={toMonth(cert.expiry_date)} onChange={(e) => setCert({ ...cert, expiry_date: fromMonth(e.target.value) })} />
-            <TextField id="cert-url" label="Credential URL" value={cert.credential_url ?? ""} placeholder="Verification link (optional)" onChange={(e) => setCert({ ...cert, credential_url: e.target.value || null })} />
+            <TextField id="cert-url" label="Credential URL" value={cert.credential_url ?? ""} placeholder="credly.com/badges/your-badge" onChange={(e) => setCert({ ...cert, credential_url: e.target.value || null })} />
           </div>
           {certError ? <div className="field-err">{certError}</div> : null}
           <div style={{ display: "flex", gap: 8 }}>

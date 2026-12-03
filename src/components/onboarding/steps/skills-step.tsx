@@ -90,6 +90,7 @@ export function SkillsStep() {
           values={draft.technicalSkills}
           onChange={(technicalSkills) => update({ technicalSkills })}
           addLabel="Add skill"
+          placeholder="e.g. Figma, press Enter"
           max={MAX_TECH}
         />
       </div>
@@ -100,7 +101,7 @@ export function SkillsStep() {
             Soft skills
           </span>
         </label>
-        <TagInput ariaLabel="Soft skills" values={draft.softSkills} onChange={(softSkills) => update({ softSkills })} max={30} />
+        <TagInput ariaLabel="Soft skills" values={draft.softSkills} onChange={(softSkills) => update({ softSkills })} placeholder="e.g. Communication, press Enter" max={30} />
       </div>
       <div className="field">
         <label>
@@ -109,7 +110,7 @@ export function SkillsStep() {
             Tools &amp; technologies
           </span>
         </label>
-        <TagInput ariaLabel="Tools and technologies" values={draft.tools} onChange={(tools) => update({ tools })} addLabel="Add tool" max={30} />
+        <TagInput ariaLabel="Tools and technologies" values={draft.tools} onChange={(tools) => update({ tools })} addLabel="Add tool" placeholder="e.g. Jira, press Enter" max={30} />
       </div>
       {suggestions.length ? (
         <div className="suggest">

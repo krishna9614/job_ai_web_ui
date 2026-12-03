@@ -240,8 +240,8 @@ export function ExperienceStep() {
         </button>
       </div>
       <div className="grid-3">
-        <TextField id="exp-company" label="Company name" required icon={Building} value={editing.company} onChange={(e) => set({ company: e.target.value })} error={errors.company} />
-        <TextField id="exp-title" label="Job title" required icon={Briefcase} value={editing.title} onChange={(e) => set({ title: e.target.value })} error={errors.title} />
+        <TextField id="exp-company" label="Company name" required icon={Building} placeholder="Acme Inc." value={editing.company} onChange={(e) => set({ company: e.target.value })} error={errors.company} />
+        <TextField id="exp-title" label="Job title" required icon={Briefcase} placeholder="Product Designer" value={editing.title} onChange={(e) => set({ title: e.target.value })} error={errors.title} />
         <SelectField id="exp-type" label="Employment type" options={TYPES} value={editing.employmentType} onChange={(e) => set({ employmentType: e.target.value })} />
         <TextField id="exp-start" label="Start date" required icon={Calendar} type="month" value={editing.start} onChange={(e) => set({ start: e.target.value })} error={errors.start} />
         <TextField
