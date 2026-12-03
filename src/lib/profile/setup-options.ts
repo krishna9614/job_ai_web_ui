@@ -100,21 +100,22 @@ export function formatSalary(amount: number, currency: string | null): string {
 /** Largest amount `job_preferences.minimum_salary`/`maximum_salary` (NUMERIC(14,2)) can hold. */
 export const MAX_SALARY = 999_999_999_999;
 
-/** Keeps only what a salary amount or range can contain: digits, commas, spaces and one dash. */
+/** Keeps only what a salary amount or range can contain: digits, commas, a decimal point, spaces and one dash. */
 export function sanitizeSalaryInput(input: string): string {
-  const cleaned = input.replace(/[–—]/g, "-").replace(/[^\d,\s-]/g, "");
+  const cleaned = input.replace(/[–—]/g, "-").replace(/\s+to\s+/gi, " - ").replace(/[^\d,.\s-]/g, "");
   const dash = cleaned.indexOf("-");
   return dash === -1 ? cleaned : cleaned.slice(0, dash + 1) + cleaned.slice(dash + 1).replace(/-/g, "");
 }
 
-/** Parses "1200000", "12,00,000" or "12,00,000 - 18,00,000"; null when it isn't a valid amount or range. */
+/** Parses "1200000", "12,00,000.50" or "12,00,000 - 18,00,000"; null when it isn't a valid amount or range. */
 export function parseSalaryRange(input: string): { min: number | null; max: number | null } | null {
   const text = input.trim();
   if (!text) return { min: null, max: null };
-  const parts = text.split(/\s*(?:–|—|-|to)\s*/i);
-  if (parts.length > 2 || parts.some((p) => !/^\d[\d,\s]*$/.test(p.trim()))) return null;
-  const nums = parts.map((p) => Number(p.replace(/[,\s]/g, "")));
-  if (nums.some((n) => !Number.isSafeInteger(n) || n > MAX_SALARY)) return null;
+  const parts = text.split(/\s*(?:–|—|-|\bto\b)\s*/i).map((p) => p.trim());
+  // Each amount is one number (no inner spaces) with up to 2 decimals, matching NUMERIC(14,2).
+  if (parts.length > 2 || parts.some((p) => !/^\d[\d,]*(\.\d{1,2})?$/.test(p))) return null;
+  const nums = parts.map((p) => Number(p.replace(/,/g, "")));
+  if (nums.some((n) => !Number.isFinite(n) || n > MAX_SALARY)) return null;
   return { min: nums[0], max: nums[1] ?? null };
 }
 
