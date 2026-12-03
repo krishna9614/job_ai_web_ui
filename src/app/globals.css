@@ -458,11 +458,13 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .ai-tip-side { margin-left: auto; width: 330px; }
 
 .exp-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--border); background: #FCFBF7; margin-bottom: 16px; }
-.sec-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; margin-bottom: 12px; }
+.sec-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-top: 22px; margin-bottom: 12px; }
 .sub-form { border: 1.5px solid var(--border); border-radius: 14px; background: #FCFBF7; padding: 16px 16px 14px; margin-bottom: 16px; }
 .sub-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .lang-add { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; gap: 10px; align-items: center; margin-top: 10px; }
 .lang-add .btn { height: 48px; }
+.lang-add .input { min-width: 0; }
+.lang-add .input select, .lang-add .input input { min-width: 0; width: 100%; }
 .exp-main { flex: 1; }
 .exp-main b { display: block; font-size: 14.5px; }
 .exp-main small { font-size: 12.5px; color: var(--faint); }
@@ -720,7 +722,7 @@ button { font-family: inherit; }
   .auth-card { width: 100%; padding: 28px 22px; }
   .socials-row { grid-template-columns: 1fr; }
   .grid-2, .grid-3, .toggles, .form-grid, .info-grid, .mini-stats, .done-list { grid-template-columns: 1fr; }
-  .lang-add { grid-template-columns: 1fr 1fr; }
+  .lang-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .lang-add .btn { grid-column: 1 / -1; }
   .mini-stats { grid-template-columns: 1fr 1fr; }
   .ob-step { width: 40px; font-size: 0; gap: 0; }
