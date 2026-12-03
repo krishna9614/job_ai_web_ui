@@ -90,9 +90,11 @@ export function BasicStep() {
 
   const persist = async (values: BasicValues): Promise<boolean> => {
     const current = profile.data;
+    const savedName = current ? [current.first_name, current.middle_name, current.last_name].filter(Boolean).join(" ") : null;
     const next: ProfileFormValues = {
       ...profileToForm(current),
-      ...splitFullName(values.fullName),
+      // Re-split only a changed name, so a saved compound surname isn't moved into the middle name.
+      ...(values.fullName.trim() === savedName ? {} : splitFullName(values.fullName)),
       professional_headline: values.headline,
       phone_country_code: values.phone ? values.dial : "",
       phone_number: values.phone,
