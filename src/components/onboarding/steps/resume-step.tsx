@@ -214,7 +214,7 @@ export function ResumeStep() {
             id="res-github"
             label="GitHub / Dribbble"
             icon={LinkIcon}
-            placeholder="Add a link (optional)"
+            placeholder="github.com/your-name"
             value={github}
             onChange={(e) => setGithub(e.target.value)}
             error={linkErrors.github ?? apiError?.fieldErrors.github_url}

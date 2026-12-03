@@ -137,12 +137,12 @@ export function PreferencesStep() {
       </div>
       <div className="field">
         <label>Preferred job roles</label>
-        <TagInput ariaLabel="Preferred job roles" values={form.roles} onChange={(roles) => update({ roles })} addLabel="Add role" max={20} />
+        <TagInput ariaLabel="Preferred job roles" values={form.roles} onChange={(roles) => update({ roles })} addLabel="Add role" placeholder="e.g. Product Designer, press Enter" max={20} />
       </div>
       <div className="grid-2">
         <div className="field">
           <label>Preferred locations</label>
-          <TagInput ariaLabel="Preferred locations" values={form.locations} onChange={(locations) => update({ locations })} max={20} />
+          <TagInput ariaLabel="Preferred locations" values={form.locations} onChange={(locations) => update({ locations })} placeholder="e.g. Bengaluru or Remote, press Enter" max={20} />
         </div>
         <div className="field">
           <label>Work type</label>
