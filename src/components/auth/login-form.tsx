@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Checkbox } from "@/components/forms/checkbox";
 import { TextField } from "@/components/forms/field";
@@ -27,6 +27,7 @@ export function LoginForm() {
   const [info, setInfo] = useState<string | null>(null);
   // Keeps the loader on after a successful login until the next page has replaced this one.
   const [navigating, setNavigating] = useState(false);
+  useEffect(() => () => setNavigating(false), []);
 
   const {
     register,

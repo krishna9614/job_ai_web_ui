@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useUpdateOnboarding } from "@/hooks/use-profile-setup";
 import { ONBOARDING_STEPS, stepHref } from "./steps";
 
@@ -22,6 +22,8 @@ export function useStepNav(stepIndex: number) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const last = stepIndex === ONBOARDING_STEPS.length - 1;
+  // Cache Components keeps a left page's state for Back/forward; clear the loader when it's hidden.
+  useEffect(() => () => setBusy(false), []);
 
   const run = async (persist: (() => Promise<boolean>) | null, target: "next" | "exit") => {
     setBusy(true);
