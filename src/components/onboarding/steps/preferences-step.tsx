@@ -170,7 +170,6 @@ export function PreferencesStep() {
           >
             <input
               id="pref-salary"
-              inputMode="numeric"
               placeholder="12,00,000 – 18,00,000"
               value={form.salary}
               onChange={(e) => update({ salary: sanitizeSalaryInput(e.target.value) })}
