@@ -5,6 +5,7 @@ import { Logo } from "@/components/brand/logo";
 import { Leaves } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
 import { ONBOARDING_STEPS, stepHref, strengthLabel } from "./steps";
+import { useEditingFromProfile } from "./use-step-nav";
 
 export function StrengthRing({ value, size = "sm" }: { value: number; size?: "sm" | "lg" }) {
   return (
@@ -139,6 +140,7 @@ export function OnboardingFooter({
   skip,
   onSkip,
   onBack,
+  error,
 }: {
   stepIndex: number;
   /** Back handler that saves first; falls back to a plain link to the previous step. */
@@ -149,42 +151,50 @@ export function OnboardingFooter({
   skip?: boolean;
   /** Skip handler (records progress); falls back to a plain link to the next step. */
   onSkip?: () => void;
+  error?: string | null;
 }) {
+  // Opened from My Profile's Edit: Save returns there, Cancel discards, no Skip.
+  const editing = useEditingFromProfile();
   return (
-    <div className="ob-foot">
-      {stepIndex > 0 && onBack ? (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onBack} disabled={loading}>
-          <ArrowLeft className="ic ic-sm" />
-          Back
-        </button>
-      ) : stepIndex > 0 ? (
-        <Link className="btn btn-ghost btn-sm" href={stepHref(stepIndex - 1)}>
-          <ArrowLeft className="ic ic-sm" />
-          Back
-        </Link>
-      ) : (
-        <span></span>
-      )}
-      {skip && onSkip ? (
-        <button type="button" className="skip link-btn" onClick={onSkip} disabled={loading}>
-          Skip for now
-        </button>
-      ) : skip ? (
-        <Link className="skip" href={stepHref(stepIndex + 1)}>
-          Skip for now
-        </Link>
-      ) : (
-        <span></span>
-      )}
-      <Button
-        type={onContinue ? "button" : "submit"}
-        size="sm"
-        arrow
-        loading={loading}
-        onClick={onContinue}
-      >
-        {continueLabel}
-      </Button>
-    </div>
+    <>
+      {error ? (
+        <div className="field-err" role="alert" style={{ justifyContent: "flex-end", marginTop: 16 }}>
+          {error}
+        </div>
+      ) : null}
+      <div className="ob-foot">
+        {editing ? (
+          <Link className="btn btn-ghost btn-sm" href="/dashboard">
+            Cancel
+          </Link>
+        ) : stepIndex > 0 && onBack ? (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onBack} disabled={loading}>
+            <ArrowLeft className="ic ic-sm" />
+            Back
+          </button>
+        ) : stepIndex > 0 ? (
+          <Link className="btn btn-ghost btn-sm" href={stepHref(stepIndex - 1)}>
+            <ArrowLeft className="ic ic-sm" />
+            Back
+          </Link>
+        ) : (
+          <span></span>
+        )}
+        <div className="ob-foot-r">
+          {editing || !skip ? null : onSkip ? (
+            <button type="button" className="skip link-btn" onClick={onSkip} disabled={loading}>
+              Skip for now
+            </button>
+          ) : (
+            <Link className="skip" href={stepHref(stepIndex + 1)}>
+              Skip for now
+            </Link>
+          )}
+          <Button type={onContinue ? "button" : "submit"} size="sm" arrow loading={loading} onClick={onContinue}>
+            {editing ? "Save changes" : continueLabel}
+          </Button>
+        </div>
+      </div>
+    </>
   );
 }

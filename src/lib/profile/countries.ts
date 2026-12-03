@@ -34,3 +34,13 @@ export function countryName(code: string | null | undefined): string | null {
 }
 
 export const DIAL_CODES = Array.from(new Set(COUNTRIES.map((c) => c.dial))).sort((a, b) => Number(a) - Number(b));
+
+/** Calling codes offered for phone numbers, each with the exact national-number length it accepts. */
+export const PHONE_COUNTRIES = [
+  { dial: "+91", label: "IN +91", country: "India", digits: 10 },
+  { dial: "+1", label: "US +1", country: "United States", digits: 10 },
+] as const;
+
+export function phoneDigitsFor(dial: string): number {
+  return PHONE_COUNTRIES.find((c) => c.dial === dial)?.digits ?? 10;
+}

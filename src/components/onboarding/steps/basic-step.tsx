@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Briefcase, Building2, Camera, CircleCheck, Clock, Lock, Mail, MapPin, Sparkles, Upload, User } from "lucide-react";
+import { Briefcase, Building2, Camera, ChevronDown, CircleCheck, Clock, Lock, Mail, MapPin, Sparkles, Upload, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { CountryField } from "@/components/forms/country-field";
 import { FieldShell, InputBox, SelectField, TextField } from "@/components/forms/field";
@@ -11,7 +11,7 @@ import { Notice } from "@/components/ui/notice";
 import { useCurrentUser } from "@/hooks/use-auth";
 import { useCreateProfile, useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { ApiError } from "@/lib/api/errors";
-import { DIAL_CODES } from "@/lib/profile/countries";
+import { PHONE_COUNTRIES, phoneDigitsFor } from "@/lib/profile/countries";
 import { initials } from "@/lib/profile/format";
 import { splitFullName } from "@/lib/profile/location";
 import { EXPERIENCE_RANGES, experienceLabel } from "@/lib/profile/setup-options";
@@ -37,6 +37,11 @@ const basicSchema = z.object({
   state: profileFormSchema.shape.state_province,
   country: profileFormSchema.shape.country_code,
   totalExperience: z.string(),
+}).superRefine((v, ctx) => {
+  const digits = phoneDigitsFor(v.dial);
+  if (v.phone && !new RegExp(`^\\d{${digits}}$`).test(v.phone)) {
+    ctx.addIssue({ code: "custom", path: ["phone"], message: `Enter a ${digits}-digit mobile number` });
+  }
 });
 type BasicValues = z.infer<typeof basicSchema>;
 
@@ -55,11 +60,16 @@ export function BasicStep() {
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors, isDirty },
   } = useForm<BasicValues>({
     resolver: zodResolver(basicSchema),
-    defaultValues: { fullName: "", headline: "", dial: "+1", phone: "", city: "", state: "", country: "", totalExperience: "" },
+    defaultValues: { fullName: "", headline: "", dial: "+91", phone: "", city: "", state: "", country: "", totalExperience: "" },
   });
+
+  const dial = useWatch({ control, name: "dial" });
+  const savedDial = profile.data?.phone_country_code;
+  const phoneField = register("phone");
 
   useEffect(() => {
     if (profile.isPending || isDirty) return;
@@ -67,8 +77,8 @@ export function BasicStep() {
     reset({
       fullName: p ? [p.first_name, p.middle_name, p.last_name].filter(Boolean).join(" ") : draft.fullNameHint,
       headline: p?.professional_headline ?? "",
-      dial: p?.phone_country_code ?? "+1",
-      phone: p?.phone_number ?? "",
+      dial: p?.phone_country_code || "+91",
+      phone: (p?.phone_number ?? "").replace(/\D/g, ""),
       city: p?.city ?? "",
       state: p?.state_province ?? "",
       country: p?.country_code ?? "",
@@ -215,18 +225,34 @@ export function BasicStep() {
             <InputBox
               error={errors.phone?.message}
               leading={
-                <span className="cc">
+                <span className="cc cc-pick">
                   <select aria-label="Country calling code" {...register("dial")}>
-                    {DIAL_CODES.map((d) => (
-                      <option key={d} value={`+${d}`}>
-                        +{d}
+                    {PHONE_COUNTRIES.map((c) => (
+                      <option key={c.dial} value={c.dial} title={c.country}>
+                        {c.label}
                       </option>
                     ))}
+                    {savedDial && !PHONE_COUNTRIES.some((c) => c.dial === savedDial) ? (
+                      <option value={savedDial}>{savedDial}</option>
+                    ) : null}
                   </select>
+                  <ChevronDown className="ic ic-sm" aria-hidden />
                 </span>
               }
             >
-              <input id="ob-phone" type="tel" autoComplete="tel-national" placeholder="(415) 555-0142" {...register("phone")} />
+              <input
+                id="ob-phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="9876543210"
+                maxLength={phoneDigitsFor(dial)}
+                {...phoneField}
+                onChange={(e) => {
+                  e.target.value = e.target.value.replace(/\D/g, "").slice(0, phoneDigitsFor(dial));
+                  return phoneField.onChange(e);
+                }}
+              />
             </InputBox>
           </FieldShell>
           <TextField

@@ -21,6 +21,8 @@ export function SignupForm() {
   const router = useRouter();
   const signup = useSignup();
   const [info, setInfo] = useState<string | null>(null);
+  // Keeps the loader on after a successful signup until the next page has replaced this one.
+  const [navigating, setNavigating] = useState(false);
 
   const {
     register,
@@ -46,6 +48,7 @@ export function SignupForm() {
       { full_name: fullName, email, password },
       {
         onSuccess: (result) => {
+          setNavigating(true);
           router.replace(result.email_confirmation_required ? "/verify-email" : "/onboarding/basic");
         },
       },
@@ -125,8 +128,8 @@ export function SignupForm() {
             </div>
           ) : null}
         </div>
-        <Button type="submit" block arrow loading={signup.isPending}>
-          {signup.isPending ? "Creating account…" : "Create Account"}
+        <Button type="submit" block arrow loading={signup.isPending || navigating}>
+          {signup.isPending || navigating ? "Creating account…" : "Create Account"}
         </Button>
       </form>
       <p className="alt">

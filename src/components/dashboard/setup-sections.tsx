@@ -49,7 +49,7 @@ function SetupCard({
             <small>{caption}</small>
           </span>
         </h3>
-        <Link className="btn btn-ghost btn-xs" href={stepHref(step)} aria-label={`Edit ${title}`}>
+        <Link className="btn btn-ghost btn-xs" href={`${stepHref(step)}?from=profile`} aria-label={`Edit ${title}`}>
           <Pencil className="ic ic-sm" />
           Edit
         </Link>

@@ -12,6 +12,7 @@ import {
   WORK_TYPE_LABELS,
   formatSalary,
   parseSalaryRange,
+  sanitizeSalaryInput,
 } from "@/lib/profile/setup-options";
 import type { EmploymentStatus, Preferences, WorkType } from "@/types/api";
 import { OptionCard, OptionPill, TagInput } from "../controls";
@@ -172,7 +173,7 @@ export function PreferencesStep() {
               inputMode="numeric"
               placeholder="12,00,000 – 18,00,000"
               value={form.salary}
-              onChange={(e) => update({ salary: e.target.value })}
+              onChange={(e) => update({ salary: sanitizeSalaryInput(e.target.value) })}
             />
           </InputBox>
         </FieldShell>

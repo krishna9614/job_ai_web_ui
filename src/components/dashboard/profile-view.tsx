@@ -1,4 +1,5 @@
 import { CalendarDays, CircleCheck, ExternalLink, Mail, MapPin, Pencil, ShieldCheck, Sparkles } from "lucide-react";
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { GithubIcon, LinkedinIcon } from "@/components/icons/brand";
 import { countryName } from "@/lib/profile/countries";
@@ -12,6 +13,7 @@ import {
   legalName,
   prettyUrl,
 } from "@/lib/profile/format";
+import { experienceLabel } from "@/lib/profile/setup-options";
 import { useProfileStrength } from "@/hooks/use-profile-strength";
 import type { Profile, User } from "@/types/api";
 import { PROFILE_SECTIONS, type SectionId } from "./sections";
@@ -123,17 +125,7 @@ function externalLink(url: string | null): ReactNode {
   );
 }
 
-export function SectionCard({
-  id,
-  onEdit,
-  children,
-  action,
-}: {
-  id: SectionId;
-  onEdit?: (id: SectionId) => void;
-  children: ReactNode;
-  action?: ReactNode;
-}) {
+export function SectionCard({ id, children }: { id: SectionId; children: ReactNode }) {
   const section = PROFILE_SECTIONS.find((s) => s.id === id)!;
   const Icon = section.icon;
   return (
@@ -148,32 +140,27 @@ export function SectionCard({
             <small>{section.caption}</small>
           </span>
         </h3>
-        {action ??
-          (onEdit ? (
-            <button type="button" className="btn btn-ghost btn-xs" onClick={() => onEdit(id)} aria-label={`Edit ${section.title}`}>
-              <Pencil className="ic ic-sm" />
-              Edit
-            </button>
-          ) : null)}
+        <Link className="btn btn-ghost btn-xs" href={section.editHref} aria-label={`Edit ${section.title}`}>
+          <Pencil className="ic ic-sm" />
+          Edit
+        </Link>
       </div>
       {children}
     </section>
   );
 }
 
-export function ProfileSections({ profile, onEdit }: { profile: Profile; onEdit: (id: SectionId) => void }) {
+export function ProfileSections({ profile }: { profile: Profile }) {
   return (
     <div className="dash-sections">
-      <SectionCard id="personal" onEdit={onEdit}>
+      <SectionCard id="personal">
         <dl className="info-grid">
           <Info label="Full name" value={legalName(profile)} />
-          <Info label="Preferred name" value={profile.preferred_name} />
-          <Info label="First name" value={profile.first_name} />
-          <Info label="Middle name" value={profile.middle_name} />
-          <Info label="Last name" value={profile.last_name} />
+          <Info label="Professional headline" value={profile.professional_headline} />
+          <Info label="Total experience" value={experienceLabel(profile.total_experience_years)} />
         </dl>
       </SectionCard>
-      <SectionCard id="contact" onEdit={onEdit}>
+      <SectionCard id="contact">
         <dl className="info-grid">
           <Info label="Phone number" value={formatPhone(profile)} />
           <Info label="City" value={profile.city} />
@@ -181,13 +168,7 @@ export function ProfileSections({ profile, onEdit }: { profile: Profile; onEdit:
           <Info label="Country" value={countryName(profile.country_code)} />
         </dl>
       </SectionCard>
-      <SectionCard id="professional" onEdit={onEdit}>
-        <dl className="info-grid one">
-          <Info label="Professional headline" value={profile.professional_headline} />
-          <Info label="Professional summary" value={profile.professional_summary} />
-        </dl>
-      </SectionCard>
-      <SectionCard id="links" onEdit={onEdit}>
+      <SectionCard id="links">
         <dl className="info-grid">
           <Info label="LinkedIn" value={externalLink(profile.linkedin_url)} />
           <Info label="GitHub" value={externalLink(profile.github_url)} />
