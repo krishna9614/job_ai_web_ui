@@ -1,14 +1,12 @@
 "use client";
 
-import { Briefcase, Building, Building2, Calendar, CircleCheck, MapPin, Pencil, Plus, Sparkles, Trash } from "lucide-react";
+import { Briefcase, Building, Calendar, CircleCheck, Pencil, Plus, Sparkles, Trash } from "lucide-react";
 import { useState } from "react";
-import { CountryField } from "@/components/forms/country-field";
 import { FieldShell, InputBox, SelectField, TextField } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { usePreferences, useReplaceList, useSetupList } from "@/hooks/use-profile-setup";
 import { ApiError } from "@/lib/api/errors";
-import { countryName } from "@/lib/profile/countries";
 import { EMPLOYMENT_TYPE_LABELS, codeFor, fromMonth, monthLabel, toMonth } from "@/lib/profile/setup-options";
 import type { Experience, ListInput } from "@/types/api";
 import { OnboardingFooter, OnboardingShell } from "../onboarding-shell";
@@ -25,10 +23,6 @@ interface Role {
   start: string;
   end: string;
   current: boolean;
-  city: string;
-  state: string;
-  /** ISO alpha-2 code. */
-  country: string;
   responsibilities: string;
   /** The saved row, so fields this form doesn't edit (or shows at month precision) survive a save. */
   saved?: Experience;
@@ -43,9 +37,6 @@ const blank = (): Role => ({
   start: "",
   end: "",
   current: false,
-  city: "",
-  state: "",
-  country: "",
   responsibilities: "",
 });
 
@@ -59,9 +50,6 @@ function fromApi(e: Experience): Role {
     start: toMonth(e.start_date),
     end: toMonth(e.end_date),
     current: e.is_current,
-    city: e.location_city ?? "",
-    state: e.location_state ?? "",
-    country: e.location_country ?? "",
     responsibilities: e.description ?? "",
     saved: e,
   };
@@ -79,9 +67,9 @@ function toApi(r: Role): ListInput<Experience> {
     job_title: r.title.trim(),
     employment_type: codeFor(EMPLOYMENT_TYPE_LABELS, r.employmentType),
     work_arrangement: r.saved?.work_arrangement ?? null,
-    location_city: r.city.trim() || null,
-    location_state: r.state.trim() || null,
-    location_country: r.country || null,
+    location_city: r.saved?.location_city ?? null,
+    location_state: r.saved?.location_state ?? null,
+    location_country: r.saved?.location_country ?? null,
     start_date: start,
     // A kept exact start (May 25) can fall after a new same-month end (May 1).
     end_date: end && end < start ? start : end,
@@ -215,7 +203,6 @@ export function ExperienceStep() {
                 exp.company,
                 exp.employmentType,
                 exp.start ? `${monthLabel(exp.start)} – ${exp.current ? "Present" : monthLabel(exp.end, "—")}` : null,
-                [exp.city, exp.state, countryName(exp.country)].filter(Boolean).join(", "),
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -249,9 +236,6 @@ export function ExperienceStep() {
         <TextField id="exp-company" label="Company name" required icon={Building} placeholder="Acme Inc." value={editing.company} onChange={(e) => set({ company: e.target.value })} error={errors.company} />
         <TextField id="exp-title" label="Job title" required icon={Briefcase} placeholder="Product Designer" value={editing.title} onChange={(e) => set({ title: e.target.value })} error={errors.title} />
         <SelectField id="exp-type" label="Employment type" options={TYPES} value={editing.employmentType} onChange={(e) => set({ employmentType: e.target.value })} />
-        <TextField id="exp-city" label="City" icon={Building2} placeholder="Pune" maxLength={120} value={editing.city} onChange={(e) => set({ city: e.target.value })} />
-        <TextField id="exp-state" label="State / province" icon={MapPin} placeholder="Maharashtra" maxLength={120} value={editing.state} onChange={(e) => set({ state: e.target.value })} />
-        <CountryField id="exp-country" savedCode={editing.saved?.location_country} value={editing.country} onChange={(e) => set({ country: e.target.value })} />
       </div>
       <div className="grid-2">
         <TextField id="exp-start" label="Start date" required icon={Calendar} type="month" value={editing.start} onChange={(e) => set({ start: e.target.value })} error={errors.start} />
