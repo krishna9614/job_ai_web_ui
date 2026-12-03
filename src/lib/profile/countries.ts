@@ -44,3 +44,17 @@ export const PHONE_COUNTRIES = [
 export function phoneDigitsFor(dial: string): number {
   return PHONE_COUNTRIES.find((c) => c.dial === dial)?.digits ?? 10;
 }
+
+/**
+ * Digits of a typed or pasted national number. A pasted number that starts with the calling
+ * code (e.g. "+91 98765 43210") or a trunk 0 has that prefix removed when the rest fits.
+ */
+export function normalizePhoneInput(raw: string, dial: string): string {
+  const digits = raw.replace(/\D/g, "");
+  const max = phoneDigitsFor(dial);
+  if (digits.length <= max) return digits;
+  for (const prefix of [dial.replace(/\D/g, ""), "0"]) {
+    if (prefix && digits.startsWith(prefix) && digits.length - prefix.length === max) return digits.slice(prefix.length);
+  }
+  return digits;
+}

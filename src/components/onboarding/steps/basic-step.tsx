@@ -11,7 +11,7 @@ import { Notice } from "@/components/ui/notice";
 import { useCurrentUser } from "@/hooks/use-auth";
 import { useCreateProfile, useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { ApiError } from "@/lib/api/errors";
-import { PHONE_COUNTRIES, phoneDigitsFor } from "@/lib/profile/countries";
+import { normalizePhoneInput, PHONE_COUNTRIES, phoneDigitsFor } from "@/lib/profile/countries";
 import { initials } from "@/lib/profile/format";
 import { splitFullName } from "@/lib/profile/location";
 import { EXPERIENCE_RANGES, experienceLabel } from "@/lib/profile/setup-options";
@@ -248,10 +248,12 @@ export function BasicStep() {
                 inputMode="numeric"
                 autoComplete="tel-national"
                 placeholder="9876543210"
-                maxLength={phoneDigitsFor(dial)}
                 {...phoneField}
                 onChange={(e) => {
-                  e.target.value = e.target.value.replace(/\D/g, "").slice(0, phoneDigitsFor(dial));
+                  const next = normalizePhoneInput(e.target.value, dial);
+                  const typed = (e.nativeEvent as InputEvent).inputType === "insertText";
+                  // Typing stops at the limit; an overlong paste is kept whole so validation flags it.
+                  e.target.value = typed && next.length > phoneDigitsFor(dial) ? next.slice(0, phoneDigitsFor(dial)) : next;
                   return phoneField.onChange(e);
                 }}
               />
