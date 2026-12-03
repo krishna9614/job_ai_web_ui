@@ -1,14 +1,14 @@
 "use client";
 
-import { Briefcase, Building, Calendar, CircleCheck, MapPin, Pencil, Plus, Sparkles, Trash } from "lucide-react";
+import { Briefcase, Building, Building2, Calendar, CircleCheck, MapPin, Pencil, Plus, Sparkles, Trash } from "lucide-react";
 import { useState } from "react";
+import { CountryField } from "@/components/forms/country-field";
 import { FieldShell, InputBox, SelectField, TextField } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { usePreferences, useReplaceList, useSetupList } from "@/hooks/use-profile-setup";
 import { ApiError } from "@/lib/api/errors";
 import { countryName } from "@/lib/profile/countries";
-import { parseLocation } from "@/lib/profile/location";
 import { EMPLOYMENT_TYPE_LABELS, codeFor, fromMonth, monthLabel, toMonth } from "@/lib/profile/setup-options";
 import type { Experience, ListInput } from "@/types/api";
 import { OnboardingFooter, OnboardingShell } from "../onboarding-shell";
@@ -25,7 +25,10 @@ interface Role {
   start: string;
   end: string;
   current: boolean;
-  location: string;
+  city: string;
+  state: string;
+  /** ISO alpha-2 code. */
+  country: string;
   responsibilities: string;
   /** The saved row, so fields this form doesn't edit (or shows at month precision) survive a save. */
   saved?: Experience;
@@ -40,7 +43,9 @@ const blank = (): Role => ({
   start: "",
   end: "",
   current: false,
-  location: "",
+  city: "",
+  state: "",
+  country: "",
   responsibilities: "",
 });
 
@@ -54,7 +59,9 @@ function fromApi(e: Experience): Role {
     start: toMonth(e.start_date),
     end: toMonth(e.end_date),
     current: e.is_current,
-    location: [e.location_city, e.location_state, countryName(e.location_country)].filter(Boolean).join(", "),
+    city: e.location_city ?? "",
+    state: e.location_state ?? "",
+    country: e.location_country ?? "",
     responsibilities: e.description ?? "",
     saved: e,
   };
@@ -64,7 +71,6 @@ const keepDate = (saved: string | null | undefined, month: string) =>
   saved && toMonth(saved) === month ? saved : fromMonth(month);
 
 function toApi(r: Role): ListInput<Experience> {
-  const loc = parseLocation(r.location);
   const start = keepDate(r.saved?.start_date, r.start) ?? "";
   const end = r.current ? null : keepDate(r.saved?.end_date, r.end);
   return {
@@ -73,9 +79,9 @@ function toApi(r: Role): ListInput<Experience> {
     job_title: r.title.trim(),
     employment_type: codeFor(EMPLOYMENT_TYPE_LABELS, r.employmentType),
     work_arrangement: r.saved?.work_arrangement ?? null,
-    location_city: loc.city || null,
-    location_state: loc.state_province || null,
-    location_country: loc.country_code || null,
+    location_city: r.city.trim() || null,
+    location_state: r.state.trim() || null,
+    location_country: r.country || null,
     start_date: start,
     // A kept exact start (May 25) can fall after a new same-month end (May 1).
     end_date: end && end < start ? start : end,
@@ -209,7 +215,7 @@ export function ExperienceStep() {
                 exp.company,
                 exp.employmentType,
                 exp.start ? `${monthLabel(exp.start)} – ${exp.current ? "Present" : monthLabel(exp.end, "—")}` : null,
-                exp.location,
+                [exp.city, exp.state, countryName(exp.country)].filter(Boolean).join(", "),
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -243,6 +249,11 @@ export function ExperienceStep() {
         <TextField id="exp-company" label="Company name" required icon={Building} placeholder="Acme Inc." value={editing.company} onChange={(e) => set({ company: e.target.value })} error={errors.company} />
         <TextField id="exp-title" label="Job title" required icon={Briefcase} placeholder="Product Designer" value={editing.title} onChange={(e) => set({ title: e.target.value })} error={errors.title} />
         <SelectField id="exp-type" label="Employment type" options={TYPES} value={editing.employmentType} onChange={(e) => set({ employmentType: e.target.value })} />
+        <TextField id="exp-city" label="City" icon={Building2} placeholder="Pune" maxLength={120} value={editing.city} onChange={(e) => set({ city: e.target.value })} />
+        <TextField id="exp-state" label="State / province" icon={MapPin} placeholder="Maharashtra" maxLength={120} value={editing.state} onChange={(e) => set({ state: e.target.value })} />
+        <CountryField id="exp-country" savedCode={editing.saved?.location_country} value={editing.country} onChange={(e) => set({ country: e.target.value })} />
+      </div>
+      <div className="grid-2">
         <TextField id="exp-start" label="Start date" required icon={Calendar} type="month" value={editing.start} onChange={(e) => set({ start: e.target.value })} error={errors.start} />
         <TextField
           id="exp-end"
@@ -256,7 +267,6 @@ export function ExperienceStep() {
           onChange={(e) => set({ end: e.target.value })}
           error={errors.end}
         />
-        <TextField id="exp-location" label="Location" icon={MapPin} placeholder="Pune, Maharashtra, India" value={editing.location} onChange={(e) => set({ location: e.target.value })} />
       </div>
       <FieldShell id="exp-resp" label="Key responsibilities">
         <InputBox boxClassName="textarea">

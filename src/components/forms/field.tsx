@@ -167,7 +167,7 @@ export function SelectField({
   );
 }
 
-function ChevronState() {
+export function ChevronState() {
   return (
     <svg className="ic ic-sm state" viewBox="0 0 24 24" aria-hidden>
       <path d="m6 9 6 6 6-6" />
