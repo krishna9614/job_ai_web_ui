@@ -1,18 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Briefcase, Camera, CircleCheck, Clock, Lock, Mail, MapPin, Sparkles, Upload, User } from "lucide-react";
+import { Briefcase, Building2, Camera, CircleCheck, Clock, Lock, Mail, MapPin, Sparkles, Upload, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { CountryField } from "@/components/forms/country-field";
 import { FieldShell, InputBox, SelectField, TextField } from "@/components/forms/field";
 import { Notice } from "@/components/ui/notice";
 import { useCurrentUser } from "@/hooks/use-auth";
 import { useCreateProfile, useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { ApiError } from "@/lib/api/errors";
 import { DIAL_CODES } from "@/lib/profile/countries";
-import { formatLocation, initials } from "@/lib/profile/format";
-import { parseLocation, splitFullName } from "@/lib/profile/location";
+import { initials } from "@/lib/profile/format";
+import { splitFullName } from "@/lib/profile/location";
 import { EXPERIENCE_RANGES, experienceLabel } from "@/lib/profile/setup-options";
 import {
   profileFormSchema,
@@ -32,7 +33,9 @@ const basicSchema = z.object({
   headline: profileFormSchema.shape.professional_headline,
   dial: profileFormSchema.shape.phone_country_code,
   phone: profileFormSchema.shape.phone_number,
-  location: z.string().trim().max(300, "Location is too long"),
+  city: profileFormSchema.shape.city,
+  state: profileFormSchema.shape.state_province,
+  country: profileFormSchema.shape.country_code,
   totalExperience: z.string(),
 });
 type BasicValues = z.infer<typeof basicSchema>;
@@ -55,7 +58,7 @@ export function BasicStep() {
     formState: { errors, isDirty },
   } = useForm<BasicValues>({
     resolver: zodResolver(basicSchema),
-    defaultValues: { fullName: "", headline: "", dial: "+1", phone: "", location: "", totalExperience: "" },
+    defaultValues: { fullName: "", headline: "", dial: "+1", phone: "", city: "", state: "", country: "", totalExperience: "" },
   });
 
   useEffect(() => {
@@ -66,7 +69,9 @@ export function BasicStep() {
       headline: p?.professional_headline ?? "",
       dial: p?.phone_country_code ?? "+1",
       phone: p?.phone_number ?? "",
-      location: p ? (formatLocation(p) ?? "") : "",
+      city: p?.city ?? "",
+      state: p?.state_province ?? "",
+      country: p?.country_code ?? "",
       totalExperience: experienceLabel(p?.total_experience_years),
     });
   }, [profile.isPending, profile.data, draft.fullNameHint, isDirty, reset]);
@@ -74,7 +79,6 @@ export function BasicStep() {
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
 
   const persist = async (values: BasicValues): Promise<boolean> => {
-    const loc = parseLocation(values.location);
     const current = profile.data;
     const next: ProfileFormValues = {
       ...profileToForm(current),
@@ -82,9 +86,9 @@ export function BasicStep() {
       professional_headline: values.headline,
       phone_country_code: values.phone ? values.dial : "",
       phone_number: values.phone,
-      city: loc.city,
-      state_province: loc.state_province,
-      country_code: loc.country_code,
+      city: values.city,
+      state_province: values.state,
+      country_code: values.country,
     };
     const years = EXPERIENCE_RANGES.find((r) => r.label === values.totalExperience)?.years ?? null;
     try {
@@ -226,12 +230,28 @@ export function BasicStep() {
             </InputBox>
           </FieldShell>
           <TextField
-            id="ob-location"
-            label="Location"
+            id="ob-city"
+            label="City"
+            icon={Building2}
+            autoComplete="address-level2"
+            placeholder="Pune"
+            error={errors.city?.message ?? mutationError?.fieldErrors.city}
+            {...register("city")}
+          />
+          <TextField
+            id="ob-state"
+            label="State / province"
             icon={MapPin}
-            placeholder="City, State, Country"
-            error={errors.location?.message ?? mutationError?.fieldErrors.city ?? mutationError?.fieldErrors.country_code}
-            {...register("location")}
+            autoComplete="address-level1"
+            placeholder="Maharashtra"
+            error={errors.state?.message ?? mutationError?.fieldErrors.state_province}
+            {...register("state")}
+          />
+          <CountryField
+            id="ob-country"
+            savedCode={profile.data?.country_code}
+            error={errors.country?.message ?? mutationError?.fieldErrors.country_code}
+            {...register("country")}
           />
           <SelectField
             id="ob-experience"

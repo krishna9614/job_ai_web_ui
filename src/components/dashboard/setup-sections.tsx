@@ -127,7 +127,6 @@ export function SetupSections({ profile }: { profile: Profile }) {
             detail: join([
               e.employment_type ? EMPLOYMENT_TYPE_LABELS[e.employment_type] : null,
               `${monthLabel(e.start_date)} – ${e.is_current ? "Present" : monthLabel(e.end_date, "—")}`,
-              [e.location_city, countryName(e.location_country)].filter(Boolean).join(", "),
             ]),
           }))}
         />
