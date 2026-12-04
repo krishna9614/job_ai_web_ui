@@ -104,8 +104,9 @@ export function BasicStep() {
     if (!PHOTO_TYPES.includes(file.type)) return setPhotoError("Upload a JPEG, PNG or WebP image");
     if (file.size > PHOTO_MAX_BYTES) return setPhotoError("Photos must be 2 MB or smaller");
     setPhotoError(null);
-    if (profile.data) uploadPhoto.mutate({ file }, { onError: photoFailed });
-    else setPendingPhoto({ file, url: URL.createObjectURL(file) });
+    if (!profile.data) return setPendingPhoto({ file, url: URL.createObjectURL(file) });
+    setPendingPhoto(null);
+    uploadPhoto.mutate({ file }, { onError: photoFailed });
   };
 
   const removePhoto = () => {
