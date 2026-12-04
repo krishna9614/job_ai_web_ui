@@ -3,15 +3,15 @@
 import { Code, Plus, Sparkles, Users, Wrench } from "lucide-react";
 import { useState } from "react";
 import { Notice } from "@/components/ui/notice";
-import { useReplaceSkills, useSkills } from "@/hooks/use-profile-setup";
+import { usePreferences, useReplaceSkills, useSkills } from "@/hooks/use-profile-setup";
 import { ApiError } from "@/lib/api/errors";
+import { suggestSkills } from "@/lib/profile/skill-suggestions";
 import type { Skill, SkillCategory } from "@/types/api";
 import { TagInput } from "../controls";
 import { OnboardingFooter, OnboardingShell } from "../onboarding-shell";
 import { useStepNav } from "../use-step-nav";
 
 const MAX_TECH = 20;
-const SUGGESTED = ["Accessibility (WCAG)", "Usability Testing", "A/B Testing", "Journey Mapping", "Design Tokens"];
 
 interface SkillsForm {
   technicalSkills: string[];
@@ -32,7 +32,9 @@ export function SkillsStep() {
   const [edited, setEdited] = useState<SkillsForm | null>(null);
   const draft = edited ?? toForm(saved.data);
   const update = (patch: Partial<SkillsForm>) => setEdited({ ...draft, ...patch });
-  const suggestions = SUGGESTED.filter((s) => !draft.technicalSkills.includes(s));
+  const roles = usePreferences().data?.preferred_job_titles ?? [];
+  const suggested = suggestSkills(roles, [...draft.technicalSkills, ...draft.softSkills, ...draft.tools]);
+  const suggestions = suggested.skills;
 
   const persist = async (): Promise<boolean> => {
     if (!edited) return true;
@@ -120,7 +122,11 @@ export function SkillsStep() {
             </span>
             <div>
               <b>Suggested by JobAI</b>
-              <small>Popular skills in the roles you&apos;re targeting</small>
+              <small>
+                {suggested.tailored
+                  ? `In-demand entry-level skills for ${roles.slice(0, 2).join(" and ")}`
+                  : "In-demand skills for freshers. Add preferred roles for tailored picks"}
+              </small>
             </div>
           </div>
           <div className="suggest-tags">

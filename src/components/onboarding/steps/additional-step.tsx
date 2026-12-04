@@ -2,7 +2,7 @@
 
 import { Award, GraduationCap, Languages, Pencil, Plus, ShieldCheck, Trash, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
-import { SelectField, TextField } from "@/components/forms/field";
+import { ChevronState, InputBox, SelectField, TextField } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
@@ -107,63 +107,71 @@ function toDetails(profile: Profile | null | undefined, prefs: Preferences | und
 
 /** "English · Native" chips with an inline language + proficiency entry. */
 function LanguageInput({ values, onChange }: { values: Lang[]; onChange: (v: Lang[]) => void }) {
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [level, setLevel] = useState<LanguageProficiency>("professional");
+  const [error, setError] = useState<string | null>(null);
 
   const add = () => {
     const value = name.trim();
-    if (value && !values.some((l) => l.language_name.toLowerCase() === value.toLowerCase())) {
-      onChange([...values, { key: crypto.randomUUID(), language_name: value, proficiency_level: level }]);
+    if (!value) return;
+    if (values.some((l) => l.language_name.toLowerCase() === value.toLowerCase())) {
+      return setError(`${value} is already added`);
     }
+    onChange([...values, { key: crypto.randomUUID(), language_name: value, proficiency_level: level }]);
     setName("");
+    setError(null);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
       add();
-    } else if (e.key === "Escape") {
-      setName("");
-      setOpen(false);
     }
   };
 
   return (
-    <div className="tags" role="group" aria-label="Languages known">
-      {values.map((l) => (
-        <span className="tag" key={l.key}>
-          {l.language_name} · {PROFICIENCY_LABELS[l.proficiency_level]}
-          <button type="button" onClick={() => onChange(values.filter((x) => x.key !== l.key))} aria-label={`Remove ${l.language_name}`}>
-            <X className="ic" />
-          </button>
-        </span>
-      ))}
-      {open && values.length < 20 ? (
-        <>
-          <input autoFocus value={name} placeholder="e.g. English" aria-label="Language" maxLength={100} onChange={(e) => setName(e.target.value)} onKeyDown={onKeyDown} />
-          <select
-            aria-label="Proficiency"
-            className="tag-add"
-            value={level}
-            onChange={(e) => setLevel(e.target.value as LanguageProficiency)}
-          >
-            {(Object.keys(PROFICIENCY_LABELS) as LanguageProficiency[]).map((p) => (
-              <option key={p} value={p}>
-                {PROFICIENCY_LABELS[p]}
-              </option>
-            ))}
-          </select>
-          <Button type="button" size="xs" onClick={add} disabled={!name.trim()}>
+    <>
+      {values.length ? (
+        <div className="tags" role="group" aria-label="Languages known">
+          {values.map((l) => (
+            <span className="tag" key={l.key}>
+              {l.language_name} · {PROFICIENCY_LABELS[l.proficiency_level]}
+              <button type="button" onClick={() => onChange(values.filter((x) => x.key !== l.key))} aria-label={`Remove ${l.language_name}`}>
+                <X className="ic" />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {values.length < 20 ? (
+        <div className="lang-add">
+          <InputBox error={error ?? undefined}>
+            <input
+              id="add-language"
+              value={name}
+              placeholder="e.g. English"
+              aria-label="Language"
+              maxLength={100}
+              onChange={(e) => (setName(e.target.value), setError(null))}
+              onKeyDown={onKeyDown}
+            />
+          </InputBox>
+          <InputBox trailing={<ChevronState />}>
+            <select aria-label="Proficiency" value={level} onChange={(e) => setLevel(e.target.value as LanguageProficiency)}>
+              {(Object.keys(PROFICIENCY_LABELS) as LanguageProficiency[]).map((p) => (
+                <option key={p} value={p}>
+                  {PROFICIENCY_LABELS[p]}
+                </option>
+              ))}
+            </select>
+          </InputBox>
+          <Button type="button" size="sm" variant="ghost" onClick={add} disabled={!name.trim()}>
+            <Plus className="ic ic-sm" />
             Add
           </Button>
-        </>
-      ) : values.length < 20 ? (
-        <button type="button" className="tag-add" onClick={() => setOpen(true)}>
-          <Plus className="ic" />
-          Add language
-        </button>
+        </div>
       ) : null}
-    </div>
+      {error ? <div className="field-err">{error}</div> : null}
+    </>
   );
 }
 
@@ -310,6 +318,7 @@ export function AdditionalStep() {
           continueLabel="Finish Setup"
           onContinue={() => void nav.next(persist)}
           loading={nav.busy || loading}
+          error={nav.error}
         />
       }
     >
@@ -318,7 +327,7 @@ export function AdditionalStep() {
         <Notice tone="info">Complete Basic Info first so we can save your work authorization and career gap.</Notice>
       ) : null}
       <div className="field">
-        <label>
+        <label htmlFor="add-language">
           <span className="lbl-ic">
             <Languages className="ic ic-xs" />
             Languages known
@@ -327,7 +336,7 @@ export function AdditionalStep() {
         <LanguageInput values={langs} onChange={setLangs} />
       </div>
 
-      <div className="ob-label" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div className="ob-label sec-row">
         <span className="lbl-ic">
           <Award className="ic ic-xs" />
           Certifications <em>(optional)</em>
@@ -366,7 +375,7 @@ export function AdditionalStep() {
         </div>
       ))}
       {cert ? (
-        <>
+        <div className="sub-form">
           <div className="grid-3">
             <TextField id="cert-name" label="Certification name" required value={cert.certification_name} placeholder="AWS Certified Developer" maxLength={250} onChange={(e) => setCert({ ...cert, certification_name: e.target.value })} />
             <TextField id="cert-issuer" label="Issuing organization" value={cert.issuing_organization ?? ""} placeholder="Amazon Web Services" maxLength={250} onChange={(e) => setCert({ ...cert, issuing_organization: e.target.value || null })} />
@@ -376,7 +385,7 @@ export function AdditionalStep() {
             <TextField id="cert-url" label="Credential URL" value={cert.credential_url ?? ""} placeholder="credly.com/badges/your-badge" onChange={(e) => setCert({ ...cert, credential_url: e.target.value || null })} />
           </div>
           {certError ? <div className="field-err">{certError}</div> : null}
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="sub-form-actions">
             <Button type="button" size="xs" onClick={saveCert}>
               Save
             </Button>
@@ -384,11 +393,14 @@ export function AdditionalStep() {
               Cancel
             </Button>
           </div>
-        </>
+        </div>
       ) : null}
 
-      <div className="ob-label" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        Education
+      <div className="ob-label sec-row">
+        <span className="lbl-ic">
+          <GraduationCap className="ic ic-xs" />
+          Education
+        </span>
         {!edu ? (
           <button type="button" className="tag-add" onClick={() => setEdu({ key: crypto.randomUUID(), level: "", degree: "", school: "", years: "" })}>
             <Plus className="ic" />
@@ -414,7 +426,7 @@ export function AdditionalStep() {
         </div>
       ))}
       {edu ? (
-        <>
+        <div className="sub-form">
           <div className="grid-2">
             <SelectField id="edu-level" label="Education level" required options={LEVELS} placeholder="Select" value={edu.level} onChange={(e) => setEdu({ ...edu, level: e.target.value })} />
             <TextField id="edu-degree" label="Degree" required value={edu.degree} placeholder="B.Des, Interaction Design" maxLength={200} onChange={(e) => setEdu({ ...edu, degree: e.target.value })} />
@@ -422,7 +434,7 @@ export function AdditionalStep() {
             <TextField id="edu-years" label="Years" value={edu.years} placeholder="2015 – 2019" onChange={(e) => setEdu({ ...edu, years: e.target.value })} />
           </div>
           {eduError ? <div className="field-err">{eduError}</div> : null}
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="sub-form-actions">
             <Button type="button" size="xs" onClick={saveEdu}>
               Save
             </Button>
@@ -430,7 +442,7 @@ export function AdditionalStep() {
               Cancel
             </Button>
           </div>
-        </>
+        </div>
       ) : null}
 
       <div className="grid-2">

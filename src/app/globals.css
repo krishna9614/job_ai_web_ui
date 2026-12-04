@@ -458,6 +458,13 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .ai-tip-side { margin-left: auto; width: 330px; }
 
 .exp-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--border); background: #FCFBF7; margin-bottom: 16px; }
+.sec-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-top: 22px; margin-bottom: 12px; }
+.sub-form { border: 1.5px solid var(--border); border-radius: 14px; background: #FCFBF7; padding: 16px 16px 14px; margin-bottom: 16px; }
+.sub-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.lang-add { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; gap: 10px; align-items: center; margin-top: 10px; }
+.lang-add .btn { height: 48px; }
+.lang-add .input { min-width: 0; }
+.lang-add .input select, .lang-add .input input { min-width: 0; width: 100%; }
 .exp-main { flex: 1; }
 .exp-main b { display: block; font-size: 14.5px; }
 .exp-main small { font-size: 12.5px; color: var(--faint); }
@@ -501,6 +508,7 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .ob-fields { display: contents; border: 0; margin: 0; padding: 0; min-width: 0; }
 .ob-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 18px; border-top: 1px solid #EEF2EE; }
 .ob-foot .btn-ghost { gap: 8px; }
+.ob-foot-r { display: flex; align-items: center; gap: 20px; margin-left: auto; }
 .skip { font-size: 13.5px; font-weight: 700; color: var(--faint); }
 
 /* Profile complete */
@@ -569,6 +577,9 @@ button { font-family: inherit; }
 .input.err:focus-within { box-shadow: 0 0 0 4px rgba(180,72,58,.12); }
 .input .toggle { background: none; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--muted); }
 .input .cc select { font-weight: 700; color: var(--dark); width: auto; }
+.input .cc-pick { position: relative; gap: 0; }
+.input .cc-pick select { appearance: none; -webkit-appearance: none; background: transparent; border: 0; padding-right: 18px; cursor: pointer; font-size: 13.5px; }
+.input .cc-pick .ic { position: absolute; right: 10px; pointer-events: none; color: var(--faint); }
 .field-err { font-size: 12.5px; color: var(--danger); margin-top: 6px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .pw-missing { display: block; margin: -8px 0 14px; }
 .pw-missing ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
@@ -711,6 +722,8 @@ button { font-family: inherit; }
   .auth-card { width: 100%; padding: 28px 22px; }
   .socials-row { grid-template-columns: 1fr; }
   .grid-2, .grid-3, .toggles, .form-grid, .info-grid, .mini-stats, .done-list { grid-template-columns: 1fr; }
+  .lang-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lang-add .btn { grid-column: 1 / -1; }
   .mini-stats { grid-template-columns: 1fr 1fr; }
   .ob-step { width: 40px; font-size: 0; gap: 0; }
   .ob-line { margin: 17px -4px 0; }

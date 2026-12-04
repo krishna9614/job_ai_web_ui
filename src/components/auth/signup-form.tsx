@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleCheck, Mail, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Checkbox } from "@/components/forms/checkbox";
 import { RequiredMark, TextField } from "@/components/forms/field";
@@ -21,6 +21,9 @@ export function SignupForm() {
   const router = useRouter();
   const signup = useSignup();
   const [info, setInfo] = useState<string | null>(null);
+  // Keeps the loader on after a successful signup until the next page has replaced this one.
+  const [navigating, setNavigating] = useState(false);
+  useEffect(() => () => setNavigating(false), []);
 
   const {
     register,
@@ -46,6 +49,7 @@ export function SignupForm() {
       { full_name: fullName, email, password },
       {
         onSuccess: (result) => {
+          setNavigating(true);
           router.replace(result.email_confirmation_required ? "/verify-email" : "/onboarding/basic");
         },
       },
@@ -125,8 +129,8 @@ export function SignupForm() {
             </div>
           ) : null}
         </div>
-        <Button type="submit" block arrow loading={signup.isPending}>
-          {signup.isPending ? "Creating account…" : "Create Account"}
+        <Button type="submit" block arrow loading={signup.isPending || navigating}>
+          {signup.isPending || navigating ? "Creating account…" : "Create Account"}
         </Button>
       </form>
       <p className="alt">

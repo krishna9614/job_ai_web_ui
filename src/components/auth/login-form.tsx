@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Checkbox } from "@/components/forms/checkbox";
 import { TextField } from "@/components/forms/field";
@@ -25,6 +25,9 @@ export function LoginForm() {
   const resend = useResendVerification();
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const [info, setInfo] = useState<string | null>(null);
+  // Keeps the loader on after a successful login until the next page has replaced this one.
+  const [navigating, setNavigating] = useState(false);
+  useEffect(() => () => setNavigating(false), []);
 
   const {
     register,
@@ -43,7 +46,10 @@ export function LoginForm() {
     setInfo(null);
     resend.reset();
     login.mutate(values, {
-      onSuccess: () => router.replace(safeNextPath(searchParams.get("next")) ?? "/dashboard"),
+      onSuccess: () => {
+        setNavigating(true);
+        router.replace(safeNextPath(searchParams.get("next")) ?? "/dashboard");
+      },
     });
   });
 
@@ -118,8 +124,8 @@ export function LoginForm() {
           </Checkbox>
           <Link href="/forgot-password">Forgot password?</Link>
         </div>
-        <Button type="submit" block arrow loading={login.isPending}>
-          {login.isPending ? "Logging in…" : "Log In"}
+        <Button type="submit" block arrow loading={login.isPending || navigating}>
+          {login.isPending || navigating ? "Logging in…" : "Log In"}
         </Button>
       </form>
       <p className="alt">

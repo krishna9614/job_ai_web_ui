@@ -13,9 +13,8 @@ import { ApiError } from "@/lib/api/errors";
 import { ChangeEmailCard } from "./change-email-card";
 import { DashboardHeader } from "./dashboard-header";
 import { DashboardSkeleton } from "./dashboard-skeleton";
-import { ProfileForm } from "./profile-form";
 import { AccountCard, ProfileSections, ProfileSummaryCard } from "./profile-view";
-import { PROFILE_SECTIONS, type SectionId } from "./sections";
+import { PROFILE_SECTIONS } from "./sections";
 
 const EMAIL_NOTICES: Record<string, { tone: "ok" | "info" | "err"; text: string }> = {
   changed: { tone: "ok", text: "Your email address has been updated." },
@@ -26,44 +25,31 @@ const EMAIL_NOTICES: Record<string, { tone: "ok" | "info" | "err"; text: string 
   invalid: { tone: "err", text: "That email confirmation link is invalid, has expired or has already been used." },
 };
 
-type Mode = { kind: "view" } | { kind: "edit"; section: SectionId | null } | { kind: "create" };
-
 /**
- * User Profile Dashboard: GET /users/me + GET /users/me/profile, then view, create (POST)
- * or edit (PATCH) the profile. Layout reuses the design's cards, fields, rings and buttons.
+ * User Profile Dashboard: GET /users/me + GET /users/me/profile. Every section is edited in its
+ * onboarding step (opened with `?from=profile`, which returns here with `?saved=1`).
  */
 export function ProfileDashboard() {
   const user = useCurrentUser();
   const profile = useProfile();
-  const [mode, setMode] = useState<Mode>({ kind: "view" });
-  const [success, setSuccess] = useState<string | null>(null);
-  const emailNotice = EMAIL_NOTICES[useSearchParams().get("email") ?? ""];
+  const searchParams = useSearchParams();
+  const emailNotice = EMAIL_NOTICES[searchParams.get("email") ?? ""];
   const [emailNoticeDismissed, setEmailNoticeDismissed] = useState(false);
+  const [savedDismissed, setSavedDismissed] = useState(false);
+  const saved = searchParams.get("saved") === "1" && !savedDismissed;
 
   useEffect(() => {
-    if (!success) return;
-    const t = setTimeout(() => setSuccess(null), 6000);
+    if (!saved) return;
+    const t = setTimeout(() => setSavedDismissed(true), 6000);
     return () => clearTimeout(t);
-  }, [success]);
+  }, [saved]);
 
   const loading = user.isPending || profile.isPending;
   const loadError = (user.error ?? profile.error) as ApiError | null;
   const hasProfile = Boolean(profile.data);
 
-  const onSaved = (message: string) => {
-    setSuccess(message);
-    setMode({ kind: "view" });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const heading =
-    mode.kind === "create" ? "Create your" : mode.kind === "edit" ? "Edit your" : hasProfile || loading ? "My" : "Welcome to";
-  const subtitle =
-    mode.kind === "create"
-      ? "Tell us about yourself. You can change any of this later."
-      : mode.kind === "edit"
-        ? "Update your details and save when you're ready."
-        : "View and manage the information JobAI uses to match and apply for you.";
+  const heading = hasProfile || loading ? "My" : "Welcome to";
+  const subtitle = "View and manage the information JobAI uses to match and apply for you.";
 
   return (
     <main className="dash">
@@ -74,16 +60,16 @@ export function ProfileDashboard() {
           <div className="dash-head">
             <div>
               <h1>
-                {heading} <span className="hl">{mode.kind === "view" && !hasProfile && !loading ? "JobAI" : "profile"}</span>
+                {heading} <span className="hl">{!hasProfile && !loading ? "JobAI" : "profile"}</span>
               </h1>
               <p>{subtitle}</p>
             </div>
-            {mode.kind === "view" && hasProfile ? (
+            {hasProfile ? (
               <div className="actions">
-                <Button variant="ghost" size="sm" onClick={() => setMode({ kind: "edit", section: null })}>
+                <Link className="btn btn-ghost btn-sm" href="/onboarding/basic?from=profile">
                   <Pencil className="ic ic-sm" />
                   Edit profile
-                </Button>
+                </Link>
               </div>
             ) : null}
           </div>
@@ -93,9 +79,9 @@ export function ProfileDashboard() {
               {emailNotice.text}
             </Notice>
           ) : null}
-          {success ? (
-            <Notice tone="ok" onDismiss={() => setSuccess(null)}>
-              {success}
+          {saved ? (
+            <Notice tone="ok" onDismiss={() => setSavedDismissed(true)}>
+              Your changes have been saved.
             </Notice>
           ) : null}
 
@@ -125,18 +111,8 @@ export function ProfileDashboard() {
                 <AccountCard user={user.data} />
                 <ChangeEmailCard currentEmail={user.data.email} />
               </aside>
-              {mode.kind === "edit" && profile.data ? (
-                <ProfileForm
-                  key="edit"
-                  profile={profile.data}
-                  focusSection={mode.section}
-                  onCancel={() => setMode({ kind: "view" })}
-                  onSaved={onSaved}
-                />
-              ) : mode.kind === "create" || (mode.kind === "edit" && !profile.data) ? (
-                <ProfileForm key="create" profile={null} onCancel={() => setMode({ kind: "view" })} onSaved={onSaved} />
-              ) : profile.data ? (
-                <ProfileSections profile={profile.data} onEdit={(section) => setMode({ kind: "edit", section })} />
+              {profile.data ? (
+                <ProfileSections profile={profile.data} />
               ) : (
                 <div className="card empty-card">
                   <div className="icon-tile" style={{ margin: "0 auto 18px" }}>
@@ -149,12 +125,9 @@ export function ProfileDashboard() {
                     Add your details once and JobAI will use them to find roles, tailor resumes and fill in applications for you.
                   </p>
                   <div className="done-ctas">
-                    <Button arrow onClick={() => setMode({ kind: "create" })}>
-                      Create profile
-                    </Button>
-                    <Link className="btn btn-outline" href="/onboarding/basic">
+                    <Link className="btn btn-primary" href="/onboarding/basic">
                       <Sparkles className="ic ic-sm" />
-                      Guided setup
+                      Create profile
                     </Link>
                   </div>
                   <div className="done-list">

@@ -6,7 +6,6 @@ import { TextField } from "@/components/forms/field";
 import { LinkedinIcon } from "@/components/icons/brand";
 import { Notice } from "@/components/ui/notice";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
-import { useSetupList, useSkills } from "@/hooks/use-profile-setup";
 import { ApiError } from "@/lib/api/errors";
 import { linkSchema, profileFormSchema } from "@/lib/profile/schema";
 import { useOnboardingStore } from "@/stores/onboarding-store";
@@ -29,10 +28,6 @@ function withScheme(v: string) {
 export function ResumeStep() {
   const nav = useStepNav(4);
   const profile = useProfile();
-  const skills = useSkills();
-  const experience = useSetupList("experience");
-  const education = useSetupList("education");
-  const certifications = useSetupList("certifications");
   const update = useUpdateProfile();
   const { draft, update: updateDraft } = useOnboardingStore();
   const [linkedinInput, setLinkedin] = useState<string | null>(null);
@@ -89,7 +84,6 @@ export function ResumeStep() {
       return false;
     }
   };
-  const count = (rows: unknown[] | undefined) => rows?.length ?? 0;
 
   const apiError = update.error instanceof ApiError ? update.error : null;
 
@@ -168,26 +162,7 @@ export function ResumeStep() {
           </button>
         </div>
         <div>
-          <div className="ob-label">What JobAI extracted</div>
-          <div className="mini-stats">
-            <div className="mini-stat">
-              <b>{count(skills.data)}</b>
-              <small>Skills</small>
-            </div>
-            <div className="mini-stat">
-              <b>{count(experience.data)}</b>
-              <small>Roles</small>
-            </div>
-            <div className="mini-stat">
-              <b>{count(education.data)}</b>
-              <small>Degree</small>
-            </div>
-            <div className="mini-stat">
-              <b>{count(certifications.data)}</b>
-              <small>Certificates</small>
-            </div>
-          </div>
-          <div className="ob-label" style={{ marginTop: 20 }}>
+          <div className="ob-label">
             Portfolio &amp; links
           </div>
           <TextField

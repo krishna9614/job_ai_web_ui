@@ -12,6 +12,7 @@ import {
   WORK_TYPE_LABELS,
   formatSalary,
   parseSalaryRange,
+  sanitizeSalaryInput,
 } from "@/lib/profile/setup-options";
 import type { EmploymentStatus, Preferences, WorkType } from "@/types/api";
 import { OptionCard, OptionPill, TagInput } from "../controls";
@@ -169,10 +170,13 @@ export function PreferencesStep() {
           >
             <input
               id="pref-salary"
-              inputMode="numeric"
               placeholder="12,00,000 – 18,00,000"
               value={form.salary}
-              onChange={(e) => update({ salary: e.target.value })}
+              onChange={(e) => {
+                const typed = (e.nativeEvent as InputEvent).inputType === "insertText";
+                // Typed letters are dropped; a paste like "12L – 18L" is kept so Save rejects it instead of saving 12–18.
+                update({ salary: typed ? sanitizeSalaryInput(e.target.value) : e.target.value });
+              }}
             />
           </InputBox>
         </FieldShell>
