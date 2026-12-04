@@ -28,8 +28,8 @@ export const PROFILE_SECTIONS: ProfileSection[] = [
   },
   {
     id: "links",
-    title: "Online presence",
-    caption: "Profiles that showcase your work",
+    title: "Resume & online presence",
+    caption: "Your resume and profiles that showcase your work",
     icon: Globe,
     editHref: "/onboarding/resume?from=profile",
   },

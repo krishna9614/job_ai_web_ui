@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { useLogout } from "@/hooks/use-auth";
-import { displayName, initials } from "@/lib/profile/format";
+import { ProfileAvatar } from "@/components/profile/profile-avatar";
+import { displayName } from "@/lib/profile/format";
 import type { Profile, User } from "@/types/api";
 
 export function DashboardHeader({ user, profile }: { user?: User; profile?: Profile | null }) {
@@ -26,9 +27,7 @@ export function DashboardHeader({ user, profile }: { user?: User; profile?: Prof
         <div className="nav-cta">
           {user ? (
             <div className="dash-user">
-              <span className="avatar-sm" aria-hidden>
-                {initials(profile, user)}
-              </span>
+              <ProfileAvatar profile={profile} user={user} size="sm" />
               <span className="who">
                 <b>{displayName(profile, user)}</b>
                 <small>{user.email}</small>

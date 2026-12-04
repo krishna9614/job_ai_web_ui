@@ -45,8 +45,30 @@ export interface Profile extends ProfileSetupFields {
   professional_summary: string | null;
   linkedin_url: string | null;
   github_url: string | null;
+  /** Read-only; set through PUT/DELETE /users/me/profile/photo. */
+  has_profile_photo: boolean;
   created_at: string;
   updated_at: string;
+}
+
+/** A short-lived private Storage link. */
+export interface SignedUrl {
+  url: string;
+  expires_in: number;
+}
+
+/** GET /users/me/resumes item. Replaced versions have is_primary=false and deleted_at set. */
+export interface Resume {
+  id: string;
+  file_name: string;
+  mime_type: string;
+  file_size_bytes: number;
+  resume_title: string | null;
+  resume_version: number;
+  is_primary: boolean;
+  parsing_status: string;
+  uploaded_at: string;
+  deleted_at: string | null;
 }
 
 /** Profile columns filled in by the onboarding steps (not part of the dashboard's edit form). */
@@ -62,7 +84,10 @@ export interface ProfileSetupFields {
 export type CareerGap = "none" | "under_6_months" | "6_to_12_months" | "over_1_year";
 export type WorkAuthorizationStatus = "citizen" | "permanent_resident" | "work_visa" | "student_visa" | "other";
 
-export type ProfileFields = Omit<Profile, "user_id" | "created_at" | "updated_at" | keyof ProfileSetupFields>;
+export type ProfileFields = Omit<
+  Profile,
+  "user_id" | "created_at" | "updated_at" | "has_profile_photo" | keyof ProfileSetupFields
+>;
 
 /** POST /users/me/profile: first_name is required, everything else optional. */
 export type ProfileCreate = Pick<ProfileFields, "first_name"> &

@@ -2,6 +2,8 @@ import { CalendarDays, CircleCheck, ExternalLink, Mail, MapPin, Pencil, ShieldCh
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { GithubIcon, LinkedinIcon } from "@/components/icons/brand";
+import { ProfileAvatar } from "@/components/profile/profile-avatar";
+import { ResumeInfo } from "@/components/profile/resume-info";
 import { countryName } from "@/lib/profile/countries";
 import {
   displayName,
@@ -9,7 +11,6 @@ import {
   formatLocation,
   formatPhone,
   humanise,
-  initials,
   legalName,
   prettyUrl,
 } from "@/lib/profile/format";
@@ -30,9 +31,7 @@ export function ProfileSummaryCard({ profile, user }: { profile: Profile | null;
   const location = profile ? formatLocation(profile) : null;
   return (
     <div className="card p-card">
-      <div className="avatar-lg" aria-hidden>
-        {initials(profile, user)}
-      </div>
+      <ProfileAvatar profile={profile} user={user} />
       <h2>{displayName(profile, user)}</h2>
       <p className="headline">{profile?.professional_headline ?? "Add a professional headline"}</p>
       {location ? (
@@ -170,6 +169,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
       </SectionCard>
       <SectionCard id="links">
         <dl className="info-grid">
+          <Info label="Resume" value={<ResumeInfo />} full />
           <Info label="LinkedIn" value={externalLink(profile.linkedin_url)} />
           <Info label="GitHub" value={externalLink(profile.github_url)} />
           <Info label="Portfolio" value={externalLink(profile.portfolio_url)} />

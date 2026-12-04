@@ -15,6 +15,9 @@ import {
 
 type Context = { params: Promise<{ path: string[] }> };
 
+/** Largest upload (5 MB resume) plus multipart overhead; the backend enforces the real limits. */
+const MAX_BODY_BYTES = 6 * 1024 * 1024;
+
 /**
  * Forwards authenticated calls to the FastAPI backend, attaching the access token from the
  * HttpOnly cookie as a Bearer header. When the access token has expired, the refresh token is
@@ -29,7 +32,12 @@ async function forward(request: NextRequest, { params }: Context) {
   if (!accessToken && !refreshToken) return errorResponse(401, "Missing bearer token", "not_authenticated");
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
-  const body = hasBody ? await request.text() : undefined;
+  if (hasBody && Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
+    return errorResponse(413, "Files must be 5 MB or smaller", "file_too_large");
+  }
+  // Raw bytes with the original Content-Type, so multipart uploads (photo, resume) pass through intact.
+  const body = hasBody ? await request.arrayBuffer() : undefined;
+  const contentType = request.headers.get("content-type") ?? "application/json";
   const url = backendUrl(path.map(encodeURIComponent).join("/")) + request.nextUrl.search;
   const send = (token: string) =>
     fetch(url, {
@@ -37,7 +45,7 @@ async function forward(request: NextRequest, { params }: Context) {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
-        ...(hasBody ? { "Content-Type": "application/json" } : {}),
+        ...(hasBody ? { "Content-Type": contentType } : {}),
       },
       body,
       cache: "no-store",
