@@ -7,12 +7,14 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { CountryField } from "@/components/forms/country-field";
 import { FieldShell, InputBox, SelectField, TextField } from "@/components/forms/field";
+import { ProfileAvatar } from "@/components/profile/profile-avatar";
+import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useCurrentUser } from "@/hooks/use-auth";
+import { useDeletePhoto, useUploadPhoto } from "@/hooks/use-media";
 import { useCreateProfile, useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { ApiError } from "@/lib/api/errors";
 import { normalizePhoneInput, PHONE_COUNTRIES, phoneDigitsFor } from "@/lib/profile/countries";
-import { initials } from "@/lib/profile/format";
 import { splitEditedName } from "@/lib/profile/location";
 import { EXPERIENCE_RANGES, experienceLabel } from "@/lib/profile/setup-options";
 import {
@@ -27,6 +29,8 @@ import { OnboardingFooter, OnboardingShell } from "../onboarding-shell";
 import { useStepNav } from "../use-step-nav";
 
 const EXPERIENCE = EXPERIENCE_RANGES.map((r) => r.label);
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
 const basicSchema = z.object({
   fullName: z.string().trim().min(1, "Full name is required").max(300, "Name is too long"),
@@ -53,7 +57,11 @@ export function BasicStep() {
   const create = useCreateProfile();
   const update = useUpdateProfile();
   const { draft } = useOnboardingStore();
-  const [photo, setPhoto] = useState<string | null>(null);
+  const uploadPhoto = useUploadPhoto();
+  const deletePhoto = useDeletePhoto();
+  /** Picked before the profile exists; uploaded right after it is created. */
+  const [pendingPhoto, setPendingPhoto] = useState<{ file: File; url: string } | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -86,7 +94,29 @@ export function BasicStep() {
     });
   }, [profile.isPending, profile.data, draft.fullNameHint, isDirty, reset]);
 
-  useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
+  useEffect(() => () => void (pendingPhoto && URL.revokeObjectURL(pendingPhoto.url)), [pendingPhoto]);
+
+  const photoFailed = (error: unknown) =>
+    setPhotoError(error instanceof ApiError ? error.message : "We couldn't save your photo. Please try again.");
+
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return;
+    if (!PHOTO_TYPES.includes(file.type)) return setPhotoError("Upload a JPEG, PNG or WebP image");
+    if (file.size > PHOTO_MAX_BYTES) return setPhotoError("Photos must be 2 MB or smaller");
+    setPhotoError(null);
+    if (!profile.data) return setPendingPhoto({ file, url: URL.createObjectURL(file) });
+    setPendingPhoto(null);
+    uploadPhoto.mutate({ file }, { onError: photoFailed });
+  };
+
+  const removePhoto = () => {
+    setPhotoError(null);
+    if (pendingPhoto) setPendingPhoto(null);
+    else deletePhoto.mutate(undefined, { onError: photoFailed });
+  };
+
+  const hasPhoto = Boolean(pendingPhoto || profile.data?.has_profile_photo);
+  const photoBusy = uploadPhoto.isPending || deletePhoto.isPending;
 
   const persist = async (values: BasicValues): Promise<boolean> => {
     const current = profile.data;
@@ -109,10 +139,19 @@ export function BasicStep() {
       } else {
         await create.mutateAsync({ ...toCreatePayload(next), total_experience_years: years });
       }
-      return true;
     } catch {
       return false;
     }
+    if (pendingPhoto) {
+      try {
+        await uploadPhoto.mutateAsync({ file: pendingPhoto.file });
+        setPendingPhoto(null);
+      } catch (error) {
+        photoFailed(error);
+        return false;
+      }
+    }
+    return true;
   };
 
   const validated = () =>
@@ -137,26 +176,22 @@ export function BasicStep() {
         {loadError ? <Notice tone="err">{loadError.message}</Notice> : null}
         {mutationError ? <Notice tone="err">{mutationError.message}</Notice> : null}
         <div className="photo-up">
-          <div
-            className="avatar-lg"
-            style={photo ? { backgroundImage: `url(${photo})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
-          >
-            {photo ? null : initials(profile.data, user.data)}
+          <ProfileAvatar profile={profile.data} user={user.data} preview={pendingPhoto?.url}>
             <span className="cam">
               <Camera className="ic ic-sm" />
             </span>
-          </div>
+          </ProfileAvatar>
           <div className="photo-meta">
             <b>Profile photo</b>
             <small>Profiles with a photo get 2.3× more recruiter views</small>
             <div className="photo-btns">
-              <button type="button" className="btn btn-ghost btn-xs" onClick={() => fileRef.current?.click()}>
+              <Button variant="ghost" size="xs" loading={uploadPhoto.isPending} disabled={photoBusy} onClick={() => fileRef.current?.click()}>
                 <Upload className="ic ic-sm" />
-                Upload new
-              </button>
-              {photo ? (
-                <button type="button" className="link-muted link-btn" onClick={() => setPhoto(null)}>
-                  Remove
+                {uploadPhoto.isPending ? "Uploading…" : hasPhoto ? "Upload new" : "Upload photo"}
+              </Button>
+              {hasPhoto ? (
+                <button type="button" className="link-muted link-btn" disabled={photoBusy} onClick={removePhoto}>
+                  {deletePhoto.isPending ? "Removing…" : "Remove"}
                 </button>
               ) : null}
               <input
@@ -165,12 +200,20 @@ export function BasicStep() {
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) setPhoto(URL.createObjectURL(file));
+                  pickPhoto(e.target.files?.[0]);
                   e.target.value = "";
                 }}
               />
             </div>
+            {photoError ? (
+              <div className="field-err" role="alert">
+                {photoError}
+              </div>
+            ) : pendingPhoto ? (
+              <small className="photo-hint">Saved when you continue</small>
+            ) : (
+              <small className="photo-hint">JPEG, PNG or WebP, up to 2 MB</small>
+            )}
           </div>
           <div className="ai-tip ai-tip-side">
             <span className="tip-ic">

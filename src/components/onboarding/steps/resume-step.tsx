@@ -1,22 +1,27 @@
 "use client";
 
-import { Check, CircleCheck, CloudUpload, FileText, Globe, Link as LinkIcon, Sparkles, X } from "lucide-react";
+import { Check, CircleCheck, CloudUpload, Download, FileText, Globe, Link as LinkIcon, Sparkles, Trash2 } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { TextField } from "@/components/forms/field";
 import { LinkedinIcon } from "@/components/icons/brand";
+import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { useDeleteResume, useDownloadResume, useResume, useUploadResume } from "@/hooks/use-media";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { ApiError } from "@/lib/api/errors";
+import { formatDate, formatSize } from "@/lib/profile/format";
 import { linkSchema, profileFormSchema } from "@/lib/profile/schema";
-import { useOnboardingStore } from "@/stores/onboarding-store";
 import { OnboardingFooter, OnboardingShell } from "../onboarding-shell";
 import { useStepNav } from "../use-step-nav";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const ACCEPT = [".pdf", ".doc", ".docx"];
 
-function formatSize(bytes: number) {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+function isPdf(file: File) {
+  return file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+}
+
+function messageOf(error: unknown, fallback: string) {
+  return error instanceof ApiError ? error.message : fallback;
 }
 
 function withScheme(v: string) {
@@ -24,12 +29,20 @@ function withScheme(v: string) {
   return t && !/^https?:\/\//i.test(t) ? `https://${t}` : t;
 }
 
-/** Step 5 — portfolio, LinkedIn and GitHub links are saved to the profile; the resume file stays local. */
+/**
+ * Step 5 — the resume uploads as soon as it is picked (replacing the current one, which the
+ * backend keeps as history); portfolio, LinkedIn and GitHub links are saved to the profile.
+ */
 export function ResumeStep() {
   const nav = useStepNav(4);
   const profile = useProfile();
   const update = useUpdateProfile();
-  const { draft, update: updateDraft } = useOnboardingStore();
+  const { resume } = useResume();
+  const uploadResume = useUploadResume();
+  const deleteResume = useDeleteResume();
+  const download = useDownloadResume();
+  const [uploading, setUploading] = useState<{ name: string; size: number; progress: number } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [linkedinInput, setLinkedin] = useState<string | null>(null);
   const [githubInput, setGithub] = useState<string | null>(null);
   const linkedin = linkedinInput ?? profile.data?.linkedin_url ?? "";
@@ -43,11 +56,40 @@ export function ResumeStep() {
 
   const pickFile = (file: File | undefined) => {
     if (!file) return;
-    const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-    if (!ACCEPT.includes(ext)) return setFileError("Upload a PDF, DOC or DOCX file");
+    if (uploading) return;
+    if (!isPdf(file)) return setFileError("Upload your resume as a PDF");
     if (file.size > MAX_BYTES) return setFileError("Files must be 5 MB or smaller");
     setFileError(null);
-    updateDraft({ resumeFile: { name: file.name, size: file.size } });
+    setConfirmDelete(false);
+    setUploading({ name: file.name, size: file.size, progress: 0 });
+    uploadResume.mutate(
+      {
+        file,
+        replaceId: resume?.id ?? null,
+        onProgress: (progress) => setUploading((u) => (u ? { ...u, progress } : u)),
+      },
+      {
+        onError: (error) => setFileError(messageOf(error, "We couldn't upload your resume. Please try again.")),
+        onSettled: () => setUploading(null),
+      },
+    );
+  };
+
+  const removeResume = () => {
+    if (!resume) return;
+    setFileError(null);
+    deleteResume.mutate(resume.id, {
+      onSuccess: () => setConfirmDelete(false),
+      onError: (error) => setFileError(messageOf(error, "We couldn't delete your resume. Please try again.")),
+    });
+  };
+
+  const downloadResume = () => {
+    if (!resume) return;
+    setFileError(null);
+    download.mutate(resume.id, {
+      onError: (error) => setFileError(messageOf(error, "We couldn't download your resume. Please try again.")),
+    });
   };
 
   const onDrop = (e: DragEvent) => {
@@ -57,6 +99,10 @@ export function ResumeStep() {
   };
 
   const persist = async (): Promise<boolean> => {
+    if (uploading) {
+      setFileError("Wait for your resume to finish uploading");
+      return false;
+    }
     const pf = withScheme(portfolio);
     const li = withScheme(linkedin);
     const gh = withScheme(github);
@@ -122,36 +168,86 @@ export function ResumeStep() {
               <button type="button" className="link-btn" style={{ color: "var(--primary)", fontWeight: 700 }} onClick={() => fileRef.current?.click()}>
                 browse files
               </button>{" "}
-              · PDF, DOC, DOCX up to 5 MB
+              · PDF up to 5 MB{resume ? " · replaces your current resume" : ""}
             </small>
             <input
               ref={fileRef}
               className="file-input"
               type="file"
-              accept={ACCEPT.join(",")}
+              accept=".pdf,application/pdf"
               onChange={(e) => (pickFile(e.target.files?.[0]), (e.target.value = ""))}
             />
           </div>
-          {fileError ? <div className="field-err">{fileError}</div> : null}
-          {draft.resumeFile ? (
-            <div className="file-row">
+          {fileError ? (
+            <div className="field-err" role="alert">
+              {fileError}
+            </div>
+          ) : null}
+          {uploading ? (
+            <div className="file-row" aria-live="polite">
               <span className="file-ic">
                 <FileText className="ic ic-sm" />
               </span>
               <div className="file-main">
-                <b>{draft.resumeFile.name}</b>
-                <small>{formatSize(draft.resumeFile.size)} · Added just now</small>
-                <div className="progress">
-                  <i style={{ width: "100%" }}></i>
+                <b>{uploading.name}</b>
+                <small>{formatSize(uploading.size)} · Uploading…</small>
+                <div
+                  className="progress"
+                  role="progressbar"
+                  aria-label="Upload progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={uploading.progress}
+                >
+                  <i style={{ width: `${uploading.progress}%` }}></i>
                 </div>
               </div>
-              <span className="pill">
-                <Check className="ic" /> Ready
-              </span>
-              <button type="button" className="exp-act" aria-label="Remove resume" onClick={() => updateDraft({ resumeFile: null })}>
-                <X className="ic ic-sm" />
-              </button>
+              <span className="pill pill-amber">{uploading.progress}%</span>
             </div>
+          ) : resume ? (
+            <>
+              <div className="file-row">
+                <span className="file-ic">
+                  <FileText className="ic ic-sm" />
+                </span>
+                <div className="file-main">
+                  <b>{resume.file_name}</b>
+                  <small>
+                    {formatSize(resume.file_size_bytes)} · Uploaded {formatDate(resume.uploaded_at)}
+                    {resume.resume_version > 1 ? ` · Version ${resume.resume_version}` : ""}
+                  </small>
+                  <div className="progress">
+                    <i style={{ width: "100%" }}></i>
+                  </div>
+                </div>
+                <span className="pill">
+                  <Check className="ic" /> Saved
+                </span>
+                <button
+                  type="button"
+                  className="exp-act"
+                  aria-label="Download resume"
+                  disabled={download.isPending}
+                  onClick={downloadResume}
+                >
+                  <Download className="ic ic-sm" />
+                </button>
+                <button type="button" className="exp-act" aria-label="Delete resume" onClick={() => setConfirmDelete(true)}>
+                  <Trash2 className="ic ic-sm" />
+                </button>
+              </div>
+              {confirmDelete ? (
+                <div className="file-confirm" role="alert">
+                  <span>Delete this resume permanently? This can&apos;t be undone.</span>
+                  <Button variant="outline" size="xs" loading={deleteResume.isPending} onClick={removeResume}>
+                    Delete
+                  </Button>
+                  <button type="button" className="link-muted link-btn" onClick={() => setConfirmDelete(false)}>
+                    Cancel
+                  </button>
+                </div>
+              ) : null}
+            </>
           ) : null}
           <div className="divider" style={{ margin: "16px 0" }}>
             or
