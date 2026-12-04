@@ -4,6 +4,10 @@ export function splitEditedName(
   saved: { first_name?: string | null; middle_name?: string | null; last_name?: string | null } | null | undefined,
 ): { first_name: string; middle_name: string; last_name: string } {
   const name = fullName.trim().replace(/\s+/g, " ");
+  const norm = (v?: string | null) => (v ?? "").trim().replace(/\s+/g, " ");
+  if (saved && name === [saved.first_name, saved.middle_name, saved.last_name].map(norm).filter(Boolean).join(" ")) {
+    return { first_name: norm(saved.first_name), middle_name: norm(saved.middle_name), last_name: norm(saved.last_name) };
+  }
   const last = saved?.last_name?.trim().replace(/\s+/g, " ");
   if (!last || !name.endsWith(" " + last)) return splitFullName(name);
   const rest = name.slice(0, -last.length - 1);
