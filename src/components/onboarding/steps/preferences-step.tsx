@@ -172,7 +172,11 @@ export function PreferencesStep() {
               id="pref-salary"
               placeholder="12,00,000 – 18,00,000"
               value={form.salary}
-              onChange={(e) => update({ salary: sanitizeSalaryInput(e.target.value) })}
+              onChange={(e) => {
+                const typed = (e.nativeEvent as InputEvent).inputType === "insertText";
+                // Typed letters are dropped; a paste like "12L – 18L" is kept so Save rejects it instead of saving 12–18.
+                update({ salary: typed ? sanitizeSalaryInput(e.target.value) : e.target.value });
+              }}
             />
           </InputBox>
         </FieldShell>
