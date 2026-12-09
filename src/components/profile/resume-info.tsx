@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { EMPTY_VALUE } from "@/components/dashboard/section-parts";
 import { useDownloadResume, useResume } from "@/hooks/use-media";
 import { ApiError } from "@/lib/api/errors";
 import { formatDate, formatSize } from "@/lib/profile/format";
@@ -10,7 +11,7 @@ export function ResumeInfo() {
   const { resume, isPending } = useResume();
   const download = useDownloadResume();
   if (isPending) return <span className="muted-value">Loading…</span>;
-  if (!resume) return <span className="muted-value">Not added yet</span>;
+  if (!resume) return <span className="muted-value">{EMPTY_VALUE}</span>;
   return (
     <span className="resume-info">
       <button

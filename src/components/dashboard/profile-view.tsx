@@ -15,8 +15,10 @@ import {
   prettyUrl,
 } from "@/lib/profile/format";
 import { experienceLabel } from "@/lib/profile/setup-options";
+import { useResume } from "@/hooks/use-media";
 import { useProfileStrength } from "@/hooks/use-profile-strength";
 import type { Profile, User } from "@/types/api";
+import { Info, SectionEmpty } from "./section-parts";
 import { PROFILE_SECTIONS, type SectionId } from "./sections";
 import { SetupSections } from "./setup-sections";
 
@@ -83,7 +85,11 @@ export function AccountCard({ user }: { user: User }) {
       ),
     },
     { icon: Sparkles, label: "Account", value: humanise(user.account_status) },
-    { icon: CalendarDays, label: "Member since", value: formatDate(user.created_at) ?? "—" },
+    {
+      icon: CalendarDays,
+      label: "Member since",
+      value: formatDate(user.created_at) ?? "—",
+    },
   ];
   return (
     <div className="card acct-card">
@@ -104,16 +110,6 @@ export function AccountCard({ user }: { user: User }) {
   );
 }
 
-function Info({ label, value, full }: { label: string; value: ReactNode; full?: boolean }) {
-  const empty = value === null || value === undefined || value === "";
-  return (
-    <div className="info" style={full ? { gridColumn: "1 / -1" } : undefined}>
-      <dt>{label}</dt>
-      <dd className={empty ? "empty" : undefined}>{empty ? "Not added yet" : value}</dd>
-    </div>
-  );
-}
-
 function externalLink(url: string | null): ReactNode {
   if (!url) return null;
   return (
@@ -124,9 +120,10 @@ function externalLink(url: string | null): ReactNode {
   );
 }
 
-export function SectionCard({ id, children }: { id: SectionId; children: ReactNode }) {
+export function SectionCard({ id, isEmpty, children }: { id: SectionId; isEmpty?: boolean; children: ReactNode }) {
   const section = PROFILE_SECTIONS.find((s) => s.id === id)!;
   const Icon = section.icon;
+  const empty = isEmpty && section.empty;
   return (
     <section className="card sec-card" id={`section-${id}`} aria-labelledby={`section-${id}-title`}>
       <div className="sec-head">
@@ -139,17 +136,23 @@ export function SectionCard({ id, children }: { id: SectionId; children: ReactNo
             <small>{section.caption}</small>
           </span>
         </h3>
-        <Link className="btn btn-ghost btn-xs" href={section.editHref} aria-label={`Edit ${section.title}`}>
-          <Pencil className="ic ic-sm" />
-          Edit
-        </Link>
+        {empty ? null : (
+          <Link className="btn btn-ghost btn-xs" href={section.editHref} aria-label={`Edit ${section.title}`}>
+            <Pencil className="ic ic-sm" />
+            Edit
+          </Link>
+        )}
       </div>
-      {children}
+      {empty ? <SectionEmpty icon={Icon} href={section.editHref} {...empty} /> : children}
     </section>
   );
 }
 
 export function ProfileSections({ profile }: { profile: Profile }) {
+  const resume = useResume();
+  const contactEmpty = !profile.phone_number && !profile.city && !profile.state_province && !profile.country_code;
+  const linksEmpty =
+    resume.isSuccess && !resume.resume && !profile.linkedin_url && !profile.github_url && !profile.portfolio_url;
   return (
     <div className="dash-sections">
       <SectionCard id="personal">
@@ -159,7 +162,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
           <Info label="Total experience" value={experienceLabel(profile.total_experience_years)} />
         </dl>
       </SectionCard>
-      <SectionCard id="contact">
+      <SectionCard id="contact" isEmpty={contactEmpty}>
         <dl className="info-grid">
           <Info label="Phone number" value={formatPhone(profile)} />
           <Info label="City" value={profile.city} />
@@ -167,7 +170,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
           <Info label="Country" value={countryName(profile.country_code)} />
         </dl>
       </SectionCard>
-      <SectionCard id="links">
+      <SectionCard id="links" isEmpty={linksEmpty}>
         <dl className="info-grid">
           <Info label="Resume" value={<ResumeInfo />} full />
           <Info label="LinkedIn" value={externalLink(profile.linkedin_url)} />
