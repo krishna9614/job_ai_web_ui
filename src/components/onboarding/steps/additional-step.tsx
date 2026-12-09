@@ -34,7 +34,7 @@ import type {
 } from "@/types/api";
 import { Switch } from "../controls";
 import { OnboardingFooter, OnboardingShell } from "../onboarding-shell";
-import { useStepNav } from "../use-step-nav";
+import { useShowsSection, useStepNav } from "../use-step-nav";
 
 const GAPS = Object.values(CAREER_GAP_LABELS);
 const AUTH = Object.values(WORK_AUTH_LABELS);
@@ -178,6 +178,7 @@ function LanguageInput({ values, onChange }: { values: Lang[]; onChange: (v: Lan
 /** Step 6 — education, certifications and languages lists; work authorization and career gap on the profile; the rest in job_preferences. */
 export function AdditionalStep() {
   const nav = useStepNav(5);
+  const shows = useShowsSection();
   const profile = useProfile();
   const prefs = usePreferences();
   const savedLangs = useSetupList("languages");
@@ -309,6 +310,7 @@ export function AdditionalStep() {
       onSaveExit={() => void nav.exit(persist)}
       onLeave={(href) => void nav.go(persist, href)}
       loading={loading}
+      dirty={Boolean(langsEdited || certsEdited || eduEdited || detailsEdited || edu || cert)}
       footer={
         <OnboardingFooter
           stepIndex={5}
@@ -323,9 +325,10 @@ export function AdditionalStep() {
       }
     >
       {error ? <Notice tone="err">{error.message}</Notice> : null}
-      {!profile.isPending && !profile.data ? (
+      {shows("additional") && !profile.isPending && !profile.data ? (
         <Notice tone="info">Complete Basic Info first so we can save your work authorization and career gap.</Notice>
       ) : null}
+      {shows("additional") ? (
       <div className="field">
         <label htmlFor="add-language">
           <span className="lbl-ic">
@@ -335,7 +338,10 @@ export function AdditionalStep() {
         </label>
         <LanguageInput values={langs} onChange={setLangs} />
       </div>
+      ) : null}
 
+      {shows("education") ? (
+      <>
       <div className="ob-label sec-row">
         <span className="lbl-ic">
           <Award className="ic ic-xs" />
@@ -444,7 +450,11 @@ export function AdditionalStep() {
           </div>
         </div>
       ) : null}
+      </>
+      ) : null}
 
+      {shows("additional") ? (
+      <>
       <div className="grid-2">
         <SelectField id="add-gaps" label={<>Career gaps <em>(optional)</em></>} options={GAPS} placeholder="Select" value={details.careerGap} onChange={(e) => setDetail({ careerGap: e.target.value })} />
         <SelectField id="add-relocate" label="Willing to relocate" options={RELOCATE} placeholder="Select" value={details.relocate} onChange={(e) => setDetail({ relocate: e.target.value })} />
@@ -474,6 +484,8 @@ export function AdditionalStep() {
           <Switch label="Daily job-match digest" checked={details.digest} onChange={(digest) => setDetail({ digest })} />
         </div>
       </div>
+      </>
+      ) : null}
     </OnboardingShell>
   );
 }

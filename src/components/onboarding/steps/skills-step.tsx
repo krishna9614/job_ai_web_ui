@@ -64,6 +64,7 @@ export function SkillsStep() {
       description="Add your skills to improve match accuracy. Press Enter to add each one."
       onSaveExit={() => void nav.exit(persist)}
       onLeave={(href) => void nav.go(persist, href)}
+      dirty={edited !== null}
       loading={saved.isPending}
       footer={
         <OnboardingFooter

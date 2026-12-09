@@ -1,14 +1,29 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUpdateOnboarding } from "@/hooks/use-profile-setup";
 import { startNavigation } from "@/stores/navigation-store";
-import { ONBOARDING_STEPS, stepHref } from "./steps";
+import { EDIT_SECTIONS, ONBOARDING_STEPS, guidedEditHref, stepHref, type EditSectionId } from "./steps";
 
-/** True when the step was opened from My Profile's Edit button (`?from=profile`). */
-export function useEditingFromProfile(): boolean {
-  return useSearchParams().get("from") === "profile";
+/**
+ * How a step was opened from My Profile:
+ * - `guided` (`?edit=guided`, the Edit profile button): Save & Continue through every step, then back to My Profile.
+ * - `section` (`?from=profile&section=…`, a section's Edit): only that section's fields; Save returns to My Profile.
+ * - `null`: first-time setup.
+ */
+export function useEditMode(): { mode: "guided" | "section" | null; section: EditSectionId | null } {
+  const params = useSearchParams();
+  if (params.get("edit") === "guided") return { mode: "guided", section: null };
+  if (params.get("from") !== "profile") return { mode: null, section: null };
+  const section = params.get("section");
+  return { mode: "section", section: section && section in EDIT_SECTIONS ? (section as EditSectionId) : null };
+}
+
+/** Whether a part of a step's form belongs to the section being edited (always true outside section editing). */
+export function useShowsSection(): (id: EditSectionId) => boolean {
+  const { section } = useEditMode();
+  return (id) => !section || section === id;
 }
 
 /**
@@ -18,24 +33,46 @@ export function useEditingFromProfile(): boolean {
  */
 export function useStepNav(stepIndex: number) {
   const router = useRouter();
-  const editing = useEditingFromProfile();
+  const { mode } = useEditMode();
   const onboarding = useUpdateOnboarding();
   const [busy, setBusy] = useState(false);
+  /** Guards against a second save starting before React re-renders the disabled button (e.g. Enter twice). */
+  const running = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const last = stepIndex === ONBOARDING_STEPS.length - 1;
+  const hrefFor = (index: number) => (mode === "guided" ? guidedEditHref(index) : stepHref(index));
   // Cache Components keeps a left page's state for Back/forward; clear the loader when it's hidden.
-  useEffect(() => () => setBusy(false), []);
+  useEffect(
+    () => () => {
+      running.current = false;
+      setBusy(false);
+    },
+    [],
+  );
+  const begin = () => {
+    if (running.current) return false;
+    running.current = true;
+    setBusy(true);
+    return true;
+  };
+  const fail = () => {
+    running.current = false;
+    setBusy(false);
+  };
   const navigate = (href: string) => {
     startNavigation();
     router.push(href);
   };
 
   const run = async (persist: (() => Promise<boolean>) | null, target: "next" | "exit") => {
-    setBusy(true);
+    if (!begin()) return;
     setError(null);
     try {
-      if (persist && !(await persist())) return setBusy(false);
-      if (editing) return navigate("/dashboard?saved=1");
+      if (persist && !(await persist())) return fail();
+      // Editing an existing profile: navigate only, onboarding progress is left as it is.
+      if (mode === "section") return navigate("/dashboard?saved=1");
+      if (mode === "guided")
+        return navigate(target === "exit" || last ? "/dashboard?saved=1" : hrefFor(stepIndex + 1));
       const step = target === "exit" ? stepIndex : stepIndex + 1;
       const progress =
         target === "next" && last
@@ -51,23 +88,23 @@ export function useStepNav(stepIndex: number) {
       navigate(target === "exit" ? "/dashboard" : stepHref(step));
     } catch {
       setError("We couldn't finish your setup. Your answers are saved; please try again.");
-      setBusy(false);
+      fail();
     }
   };
 
   /** Saves edits before going back to an earlier step; progress isn't changed. */
   const go = async (persist: () => Promise<boolean>, href: string) => {
-    setBusy(true);
+    if (!begin()) return;
     if (await persist()) navigate(href);
-    else setBusy(false);
+    else fail();
   };
 
   return {
     busy,
     error,
-    editing,
+    mode,
     go,
-    back: (persist: () => Promise<boolean>) => go(persist, stepHref(stepIndex - 1)),
+    back: (persist: () => Promise<boolean>) => go(persist, hrefFor(stepIndex - 1)),
     next: (persist: () => Promise<boolean>) => run(persist, "next"),
     skip: () => run(null, "next"),
     exit: (persist: () => Promise<boolean>) => run(persist, "exit"),

@@ -4,8 +4,9 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { Leaves } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
-import { ONBOARDING_STEPS, stepHref, strengthLabel } from "./steps";
-import { useEditingFromProfile } from "./use-step-nav";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { EDIT_SECTIONS, ONBOARDING_STEPS, guidedEditHref, stepHref, strengthLabel } from "./steps";
+import { useEditMode } from "./use-step-nav";
 
 export function StrengthRing({ value, size = "sm" }: { value: number; size?: "sm" | "lg" }) {
   return (
@@ -36,6 +37,7 @@ export function OnboardingShell({
   onSaveExit,
   onLeave,
   loading,
+  dirty = false,
 }: {
   stepIndex: number;
   title: ReactNode;
@@ -48,13 +50,21 @@ export function OnboardingShell({
   onLeave?: (href: string) => void;
   /** Disables the form until saved data has loaded, so early edits can't drop it. */
   loading?: boolean;
+  /** The form has edits that aren't saved yet; leaving through a link asks first. */
+  dirty?: boolean;
 }) {
   const strength = ONBOARDING_STEPS[stepIndex].strength;
+  const { mode, section } = useEditMode();
+  const stepLink = (i: number) => (mode === "guided" ? guidedEditHref(i) : stepHref(i));
+  useUnsavedChanges(dirty);
   return (
     <main className="auth ob">
       <Leaves variant="onboarding" />
       <OnboardingTop
         right={
+          mode === "section" ? (
+            <Link href="/dashboard">Back to My Profile</Link>
+          ) : (
           <>
             Step {stepIndex + 1} of {ONBOARDING_STEPS.length}
             <span className="sep"></span>
@@ -66,10 +76,12 @@ export function OnboardingShell({
               <Link href="/dashboard">Save &amp; exit</Link>
             )}
           </>
+          )
         }
       />
       <div className="ob-body">
         <div className="ob-card">
+          {mode === "section" ? null : (
           <nav className="ob-stepper" aria-label="Profile setup progress">
             {ONBOARDING_STEPS.map((step, i) => {
               const state = i < stepIndex ? "done" : i === stepIndex ? "current" : "";
@@ -88,13 +100,13 @@ export function OnboardingShell({
                   {i < stepIndex ? (
                     <Link
                       className={`ob-step ${state}`}
-                      href={stepHref(i)}
+                      href={stepLink(i)}
                       data-manual-navigation={onLeave ? "" : undefined}
                       onClick={
                         onLeave
                           ? (e) => {
                               e.preventDefault();
-                              onLeave(stepHref(i));
+                              onLeave(stepLink(i));
                             }
                           : undefined
                       }
@@ -110,9 +122,18 @@ export function OnboardingShell({
               );
             })}
           </nav>
+          )}
           <div className="ob-head">
             <div>
-              <h2>{title}</h2>
+              <h2>
+                {mode === "section" ? (
+                  <>
+                    Edit <span className="hl">{(section ? EDIT_SECTIONS[section] : ONBOARDING_STEPS[stepIndex]).label.toLowerCase()}</span>
+                  </>
+                ) : (
+                  title
+                )}
+              </h2>
               <p>{description}</p>
             </div>
             <div className="ob-strength">
@@ -154,8 +175,28 @@ export function OnboardingFooter({
   onSkip?: () => void;
   error?: string | null;
 }) {
-  // Opened from My Profile's Edit: Save returns there, Cancel discards, no Skip.
-  const editing = useEditingFromProfile();
+  // Editing from My Profile: no Skip; Cancel leaves without saving.
+  const { mode } = useEditMode();
+  const last = stepIndex === ONBOARDING_STEPS.length - 1;
+  const label =
+    mode === "section" ? "Save" : mode === "guided" ? (last ? "Save & Finish" : "Save & Continue") : continueLabel;
+  const back =
+    stepIndex > 0 && onBack ? (
+      <button type="button" className="btn btn-ghost btn-sm" onClick={onBack} disabled={loading}>
+        <ArrowLeft className="ic ic-sm" />
+        Back
+      </button>
+    ) : stepIndex > 0 ? (
+      <Link className="btn btn-ghost btn-sm" href={mode === "guided" ? guidedEditHref(stepIndex - 1) : stepHref(stepIndex - 1)}>
+        <ArrowLeft className="ic ic-sm" />
+        Back
+      </Link>
+    ) : null;
+  const cancel = (
+    <Link className="btn btn-ghost btn-sm" href="/dashboard">
+      Cancel
+    </Link>
+  );
   return (
     <>
       {error ? (
@@ -164,25 +205,18 @@ export function OnboardingFooter({
         </div>
       ) : null}
       <div className="ob-foot">
-        {editing ? (
-          <Link className="btn btn-ghost btn-sm" href="/dashboard">
-            Cancel
-          </Link>
-        ) : stepIndex > 0 && onBack ? (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onBack} disabled={loading}>
-            <ArrowLeft className="ic ic-sm" />
-            Back
-          </button>
-        ) : stepIndex > 0 ? (
-          <Link className="btn btn-ghost btn-sm" href={stepHref(stepIndex - 1)}>
-            <ArrowLeft className="ic ic-sm" />
-            Back
-          </Link>
+        {mode === "section" ? (
+          cancel
+        ) : mode === "guided" ? (
+          <div className="ob-foot-l">
+            {cancel}
+            {back}
+          </div>
         ) : (
-          <span></span>
+          (back ?? <span></span>)
         )}
         <div className="ob-foot-r">
-          {editing || !skip ? null : onSkip ? (
+          {mode || !skip ? null : onSkip ? (
             <button type="button" className="skip link-btn" onClick={onSkip} disabled={loading}>
               Skip for now
             </button>
@@ -191,8 +225,8 @@ export function OnboardingFooter({
               Skip for now
             </Link>
           )}
-          <Button type={onContinue ? "button" : "submit"} size="sm" arrow loading={loading} onClick={onContinue}>
-            {editing ? "Save changes" : continueLabel}
+          <Button type={onContinue ? "button" : "submit"} size="sm" arrow={mode !== "section"} loading={loading} onClick={onContinue}>
+            {label}
           </Button>
         </div>
       </div>

@@ -27,3 +27,22 @@ export function strengthLabel(p: number): string {
   if (p < 100) return "Almost there";
   return "Complete";
 }
+
+/** My Profile sections and the step whose form edits each one (`?from=profile&section=…`). */
+export const EDIT_SECTIONS = {
+  personal: { step: 0, label: "Personal information" },
+  contact: { step: 0, label: "Contact & location" },
+  preferences: { step: 1, label: "Career preferences" },
+  experience: { step: 2, label: "Work experience" },
+  skills: { step: 3, label: "Skills & expertise" },
+  links: { step: 4, label: "Resume & online presence" },
+  education: { step: 5, label: "Education & certifications" },
+  additional: { step: 5, label: "Additional information" },
+} as const;
+export type EditSectionId = keyof typeof EDIT_SECTIONS;
+
+/** Opens one section's form; saving returns to My Profile. */
+export const sectionEditHref = (id: EditSectionId) => `${stepHref(EDIT_SECTIONS[id].step)}?from=profile&section=${id}`;
+
+/** A step of the guided edit from My Profile's Edit profile: Save & Continue through every step. */
+export const guidedEditHref = (index: number) => `${stepHref(index)}?edit=guided`;
