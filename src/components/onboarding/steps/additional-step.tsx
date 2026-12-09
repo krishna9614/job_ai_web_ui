@@ -106,7 +106,16 @@ function toDetails(profile: Profile | null | undefined, prefs: Preferences | und
 }
 
 /** "English · Native" chips with an inline language + proficiency entry. */
-function LanguageInput({ values, onChange }: { values: Lang[]; onChange: (v: Lang[]) => void }) {
+function LanguageInput({
+  values,
+  onChange,
+  onTyping,
+}: {
+  values: Lang[];
+  onChange: (v: Lang[]) => void;
+  /** Whether a language is typed but not added yet, so leaving can warn about it. */
+  onTyping: (typing: boolean) => void;
+}) {
   const [name, setName] = useState("");
   const [level, setLevel] = useState<LanguageProficiency>("professional");
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +128,7 @@ function LanguageInput({ values, onChange }: { values: Lang[]; onChange: (v: Lan
     }
     onChange([...values, { key: crypto.randomUUID(), language_name: value, proficiency_level: level }]);
     setName("");
+    onTyping(false);
     setError(null);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -151,7 +161,7 @@ function LanguageInput({ values, onChange }: { values: Lang[]; onChange: (v: Lan
               placeholder="e.g. English"
               aria-label="Language"
               maxLength={100}
-              onChange={(e) => (setName(e.target.value), setError(null))}
+              onChange={(e) => (setName(e.target.value), setError(null), onTyping(Boolean(e.target.value.trim())))}
               onKeyDown={onKeyDown}
             />
           </InputBox>
@@ -194,6 +204,7 @@ export function AdditionalStep() {
   const [certsEdited, setCerts] = useState<Cert[] | null>(null);
   const [eduEdited, setEducation] = useState<Edu[] | null>(null);
   const [detailsEdited, setDetails] = useState<Details | null>(null);
+  const [langTyping, setLangTyping] = useState(false);
   const langs = langsEdited ?? keyed(savedLangs.data);
   const certs = certsEdited ?? keyed(savedCerts.data);
   const education = eduEdited ?? (savedEdu.data ?? []).map(eduFromApi);
@@ -310,7 +321,7 @@ export function AdditionalStep() {
       onSaveExit={() => void nav.exit(persist)}
       onLeave={(href) => void nav.go(persist, href)}
       loading={loading}
-      dirty={Boolean(langsEdited || certsEdited || eduEdited || detailsEdited || edu || cert)}
+      dirty={Boolean(langsEdited || certsEdited || eduEdited || detailsEdited || edu || cert || langTyping)}
       footer={
         <OnboardingFooter
           stepIndex={5}
@@ -336,7 +347,7 @@ export function AdditionalStep() {
             Languages known
           </span>
         </label>
-        <LanguageInput values={langs} onChange={setLangs} />
+        <LanguageInput values={langs} onChange={setLangs} onTyping={setLangTyping} />
       </div>
       ) : null}
 
