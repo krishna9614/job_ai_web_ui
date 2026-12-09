@@ -17,6 +17,7 @@ import { safeNextPath } from "@/lib/navigation";
 import { loginSchema, type LoginValues } from "@/lib/validation/auth";
 import { useAuthStore } from "@/stores/auth-store";
 import { SocialButtons, socialUnavailableMessage } from "./social-buttons";
+import { startNavigation } from "@/stores/navigation-store";
 
 export function LoginForm() {
   const router = useRouter();
@@ -48,6 +49,7 @@ export function LoginForm() {
     login.mutate(values, {
       onSuccess: () => {
         setNavigating(true);
+        startNavigation();
         router.replace(safeNextPath(searchParams.get("next")) ?? "/dashboard");
       },
     });

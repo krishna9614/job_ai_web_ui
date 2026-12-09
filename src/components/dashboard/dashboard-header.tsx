@@ -9,6 +9,7 @@ import { useLogout } from "@/hooks/use-auth";
 import { ProfileAvatar } from "@/components/profile/profile-avatar";
 import { displayName } from "@/lib/profile/format";
 import type { Profile, User } from "@/types/api";
+import { startNavigation } from "@/stores/navigation-store";
 
 export function DashboardHeader({ user, profile }: { user?: User; profile?: Profile | null }) {
   const router = useRouter();
@@ -38,7 +39,7 @@ export function DashboardHeader({ user, profile }: { user?: User; profile?: Prof
             variant="ghost"
             size="xs"
             loading={logout.isPending}
-            onClick={() => logout.mutate(undefined, { onSettled: () => router.replace("/login") })}
+            onClick={() => logout.mutate(undefined, { onSettled: () => (startNavigation(), router.replace("/login")) })}
           >
             <LogOut className="ic ic-sm" />
             Log out

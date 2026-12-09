@@ -608,8 +608,12 @@ button { font-family: inherit; }
 
 @keyframes jobai-spin { to { transform: rotate(360deg); } }
 .spin { animation: jobai-spin 0.9s linear infinite; }
-@keyframes jobai-pulse { 50% { opacity: .55; } }
-.skel { display: block; border-radius: 8px; background: #EEF2EE; animation: jobai-pulse 1.4s ease-in-out infinite; }
+.page-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 50vh; color: var(--muted); font-size: 14px; font-weight: 600; }
+.page-loader.overlay { position: fixed; inset: 0; z-index: 100; min-height: 0; background: rgba(250, 248, 241, .78); backdrop-filter: blur(2px); animation: page-loader-in .2s ease .12s both; }
+.page-loader-mark { position: relative; width: 60px; height: 60px; display: grid; place-items: center; }
+.page-loader-mark::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--sage); border-top-color: var(--accent); animation: jobai-spin .9s linear infinite; }
+@keyframes page-loader-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .page-loader-mark::before { animation-duration: 2.4s; } }
 
 /* ---------- Full-page screens (frame chrome removed) ---------- */
 .auth { min-height: 100vh; height: auto; overflow: hidden; }

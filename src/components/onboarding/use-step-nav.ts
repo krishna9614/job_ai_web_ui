@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useUpdateOnboarding } from "@/hooks/use-profile-setup";
+import { startNavigation } from "@/stores/navigation-store";
 import { ONBOARDING_STEPS, stepHref } from "./steps";
 
 /** True when the step was opened from My Profile's Edit button (`?from=profile`). */
@@ -24,13 +25,17 @@ export function useStepNav(stepIndex: number) {
   const last = stepIndex === ONBOARDING_STEPS.length - 1;
   // Cache Components keeps a left page's state for Back/forward; clear the loader when it's hidden.
   useEffect(() => () => setBusy(false), []);
+  const navigate = (href: string) => {
+    startNavigation();
+    router.push(href);
+  };
 
   const run = async (persist: (() => Promise<boolean>) | null, target: "next" | "exit") => {
     setBusy(true);
     setError(null);
     try {
       if (persist && !(await persist())) return setBusy(false);
-      if (editing) return router.push("/dashboard?saved=1");
+      if (editing) return navigate("/dashboard?saved=1");
       const step = target === "exit" ? stepIndex : stepIndex + 1;
       const progress =
         target === "next" && last
@@ -43,7 +48,7 @@ export function useStepNav(stepIndex: number) {
         // Progress tracking is best-effort: a failure here must not trap the user on the step.
         await onboarding.mutateAsync(progress).catch(() => undefined);
       }
-      router.push(target === "exit" ? "/dashboard" : stepHref(step));
+      navigate(target === "exit" ? "/dashboard" : stepHref(step));
     } catch {
       setError("We couldn't finish your setup. Your answers are saved; please try again.");
       setBusy(false);
@@ -53,7 +58,7 @@ export function useStepNav(stepIndex: number) {
   /** Saves edits before going back to an earlier step; progress isn't changed. */
   const go = async (persist: () => Promise<boolean>, href: string) => {
     setBusy(true);
-    if (await persist()) router.push(href);
+    if (await persist()) navigate(href);
     else setBusy(false);
   };
 
