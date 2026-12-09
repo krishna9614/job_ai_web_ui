@@ -21,6 +21,7 @@ import {
   monthLabel,
 } from "@/lib/profile/setup-options";
 import type { Profile } from "@/types/api";
+import { Info, SectionEmpty, type EmptyState } from "./section-parts";
 
 function SetupCard({
   id,
@@ -28,6 +29,7 @@ function SetupCard({
   caption,
   icon: Icon,
   step,
+  empty,
   children,
 }: {
   id: string;
@@ -35,8 +37,11 @@ function SetupCard({
   caption: string;
   icon: LucideIcon;
   step: number;
+  /** Shown instead of the details when none of them are filled in. */
+  empty?: EmptyState | false;
   children: ReactNode;
 }) {
+  const href = `${stepHref(step)}?from=profile`;
   return (
     <section className="card sec-card" id={`section-${id}`} aria-labelledby={`section-${id}-title`}>
       <div className="sec-head">
@@ -49,23 +54,15 @@ function SetupCard({
             <small>{caption}</small>
           </span>
         </h3>
-        <Link className="btn btn-ghost btn-xs" href={`${stepHref(step)}?from=profile`} aria-label={`Edit ${title}`}>
-          <Pencil className="ic ic-sm" />
-          Edit
-        </Link>
+        {empty ? null : (
+          <Link className="btn btn-ghost btn-xs" href={href} aria-label={`Edit ${title}`}>
+            <Pencil className="ic ic-sm" />
+            Edit
+          </Link>
+        )}
       </div>
-      {children}
+      {empty ? <SectionEmpty icon={Icon} href={href} {...empty} /> : children}
     </section>
-  );
-}
-
-function Info({ label, value, full }: { label: string; value: ReactNode; full?: boolean }) {
-  const empty = value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length);
-  return (
-    <div className="info" style={full ? { gridColumn: "1 / -1" } : undefined}>
-      <dt>{label}</dt>
-      <dd className={empty ? "empty" : undefined}>{empty ? "Not added yet" : value}</dd>
-    </div>
   );
 }
 
@@ -73,7 +70,6 @@ const yesNo = (v: boolean | null | undefined) => (v === true ? "Yes" : v === fal
 const join = (items: (string | null | undefined)[]) => items.filter(Boolean).join(" · ");
 
 function Rows({ rows }: { rows: { key: string; title: string; detail: string }[] }) {
-  if (!rows.length) return <p style={{ margin: 0, fontSize: 14.5, color: "#A3ABA6", fontWeight: 500 }}>Not added yet</p>;
   return (
     <>
       {rows.map((r) => (
@@ -90,12 +86,18 @@ function Rows({ rows }: { rows: { key: string; title: string; detail: string }[]
 
 /** Read-only summary of the onboarding answers; each card's Edit reopens that setup step. */
 export function SetupSections({ profile }: { profile: Profile }) {
-  const prefs = usePreferences().data;
-  const skills = useSkills().data ?? [];
-  const experience = useSetupList("experience").data ?? [];
-  const education = useSetupList("education").data ?? [];
-  const certifications = useSetupList("certifications").data ?? [];
-  const languages = useSetupList("languages").data ?? [];
+  const prefsQuery = usePreferences();
+  const skillsQuery = useSkills();
+  const experienceQuery = useSetupList("experience");
+  const educationQuery = useSetupList("education");
+  const certificationsQuery = useSetupList("certifications");
+  const languagesQuery = useSetupList("languages");
+  const prefs = prefsQuery.data;
+  const skills = skillsQuery.data ?? [];
+  const experience = experienceQuery.data ?? [];
+  const education = educationQuery.data ?? [];
+  const certifications = certificationsQuery.data ?? [];
+  const languages = languagesQuery.data ?? [];
   const salary =
     prefs?.minimum_salary !== null && prefs?.minimum_salary !== undefined
       ? `${prefs.salary_currency} ${[prefs.minimum_salary, prefs.maximum_salary]
@@ -103,13 +105,52 @@ export function SetupSections({ profile }: { profile: Profile }) {
           .map((n) => formatSalary(n, prefs.salary_currency))
           .join(" – ")} / year`
       : null;
-  const skillsOf = (c: string) => skills.filter((s) => (s.category ?? "technical") === c).map((s) => s.name).join(", ");
+  const prefsEmpty =
+    prefsQuery.isSuccess &&
+    profile.total_experience_years === null &&
+    !prefs?.employment_status &&
+    !prefs?.preferred_job_titles.length &&
+    !prefs?.preferred_locations.length &&
+    !prefs?.preferred_work_types.length &&
+    salary === null &&
+    (prefs?.notice_period_days ?? null) === null &&
+    (prefs?.willing_to_relocate ?? null) === null;
+  const additionalEmpty =
+    prefsQuery.isSuccess &&
+    languagesQuery.isSuccess &&
+    !languages.length &&
+    !profile.career_gap &&
+    !profile.work_authorization_status &&
+    (prefs?.requires_visa_sponsorship ?? null) === null &&
+    !prefs?.recruiter_visibility &&
+    !prefs?.daily_job_match_digest;
+  const skillsOf = (c: string) =>
+    skills
+      .filter((s) => (s.category ?? "technical") === c)
+      .map((s) => s.name)
+      .join(", ");
 
   return (
     <>
-      <SetupCard id="preferences" title="Career preferences" caption="What JobAI matches you with" icon={Target} step={1}>
+      <SetupCard
+        id="preferences"
+        title="Career preferences"
+        caption="What JobAI matches you with"
+        icon={Target}
+        step={1}
+        empty={
+          prefsEmpty && {
+            title: "No career preferences yet",
+            description: "Tell JobAI the roles, locations, work type and salary you're looking for.",
+            action: "Set preferences",
+          }
+        }
+      >
         <dl className="info-grid">
-          <Info label="Employment status" value={prefs?.employment_status ? EMPLOYMENT_STATUS_LABELS[prefs.employment_status] : null} />
+          <Info
+            label="Employment status"
+            value={prefs?.employment_status ? EMPLOYMENT_STATUS_LABELS[prefs.employment_status] : null}
+          />
           <Info label="Total experience" value={experienceLabel(profile.total_experience_years)} />
           <Info label="Preferred roles" value={prefs?.preferred_job_titles.join(", ")} />
           <Info label="Preferred locations" value={prefs?.preferred_locations.join(", ")} />
@@ -119,7 +160,22 @@ export function SetupSections({ profile }: { profile: Profile }) {
           <Info label="Willing to relocate" value={yesNo(prefs?.willing_to_relocate)} />
         </dl>
       </SetupCard>
-      <SetupCard id="experience" title="Work experience" caption="Roles used to tailor your resumes" icon={Briefcase} step={2}>
+      <SetupCard
+        id="experience"
+        title="Work experience"
+        caption="Roles used to tailor your resumes"
+        icon={Briefcase}
+        step={2}
+        empty={
+          experienceQuery.isSuccess &&
+          !experience.length && {
+            title: "No work experience yet",
+            description:
+              "Add your jobs and internships so JobAI can match you with the right roles. Freshers can skip this.",
+            action: "Add work experience",
+          }
+        }
+      >
         <Rows
           rows={experience.map((e) => ({
             key: e.id,
@@ -131,38 +187,95 @@ export function SetupSections({ profile }: { profile: Profile }) {
           }))}
         />
       </SetupCard>
-      <SetupCard id="skills" title="Skills & expertise" caption="Improves match accuracy" icon={Code} step={3}>
+      <SetupCard
+        id="skills"
+        title="Skills & expertise"
+        caption="Improves match accuracy"
+        icon={Code}
+        step={3}
+        empty={
+          skillsQuery.isSuccess &&
+          !skills.length && {
+            title: "No skills added yet",
+            description: "Add your technical skills, soft skills and tools to improve your job matches.",
+            action: "Add skills",
+          }
+        }
+      >
         <dl className="info-grid one">
           <Info label="Technical skills" value={skillsOf("technical")} />
           <Info label="Soft skills" value={skillsOf("soft")} />
           <Info label="Tools & technologies" value={skillsOf("tool")} />
         </dl>
       </SetupCard>
-      <SetupCard id="education" title="Education & certifications" caption="Qualifications recruiters look for" icon={GraduationCap} step={5}>
+      <SetupCard
+        id="education"
+        title="Education & certifications"
+        caption="Qualifications recruiters look for"
+        icon={GraduationCap}
+        step={5}
+        empty={
+          educationQuery.isSuccess &&
+          certificationsQuery.isSuccess &&
+          !education.length &&
+          !certifications.length && {
+            title: "No education or certifications yet",
+            description: "Add your degrees and certifications to show recruiters your qualifications.",
+            action: "Add education",
+          }
+        }
+      >
         <Rows
           rows={[
             ...education.map((e) => ({
               key: e.id,
               title: e.degree_name,
-              detail: join([EDUCATION_LEVEL_LABELS[e.education_level], e.institution_name, formatYears(e.start_year, e.end_year, e.is_currently_studying)]),
+              detail: join([
+                EDUCATION_LEVEL_LABELS[e.education_level],
+                e.institution_name,
+                formatYears(e.start_year, e.end_year, e.is_currently_studying),
+              ]),
             })),
             ...certifications.map((c) => ({
               key: c.id,
               title: c.certification_name,
-              detail: join([c.issuing_organization, c.issue_date ? `Issued ${monthLabel(c.issue_date)}` : null, c.credential_id ? `ID ${c.credential_id}` : null]),
+              detail: join([
+                c.issuing_organization,
+                c.issue_date ? `Issued ${monthLabel(c.issue_date)}` : null,
+                c.credential_id ? `ID ${c.credential_id}` : null,
+              ]),
             })),
           ]}
         />
       </SetupCard>
-      <SetupCard id="additional" title="Additional information" caption="Eligibility, languages and notifications" icon={Award} step={5}>
+      <SetupCard
+        id="additional"
+        title="Additional information"
+        caption="Eligibility, languages and notifications"
+        icon={Award}
+        step={5}
+        empty={
+          additionalEmpty && {
+            title: "No additional details yet",
+            description: "Add the languages you speak, your work authorization and how recruiters can find you.",
+            action: "Add details",
+          }
+        }
+      >
         <dl className="info-grid">
-          <Info label="Languages" value={languages.map((l) => `${l.language_name} (${PROFICIENCY_LABELS[l.proficiency_level]})`).join(", ")} />
+          <Info
+            label="Languages"
+            value={languages.map((l) => `${l.language_name} (${PROFICIENCY_LABELS[l.proficiency_level]})`).join(", ")}
+          />
           <Info label="Career gap" value={profile.career_gap ? CAREER_GAP_LABELS[profile.career_gap] : null} />
           <Info
             label="Work authorization"
             value={
               profile.work_authorization_status
-                ? join([WORK_AUTH_LABELS[profile.work_authorization_status], countryName(profile.work_authorization_country)])
+                ? join([
+                    WORK_AUTH_LABELS[profile.work_authorization_status],
+                    countryName(profile.work_authorization_country),
+                  ])
                 : null
             }
           />
