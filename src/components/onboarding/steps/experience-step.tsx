@@ -149,6 +149,7 @@ export function ExperienceStep() {
       description="Add your roles. JobAI uses them to tailor every resume you send."
       onSaveExit={() => void nav.exit(persist)}
       onLeave={(href) => void nav.go(persist, href)}
+      dirty={edited !== null || hasInput || Boolean(editing.end || editing.responsibilities)}
       loading={saved.isPending || prefs.isPending}
       footer={
         <OnboardingFooter

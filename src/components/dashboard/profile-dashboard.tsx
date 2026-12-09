@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Leaves } from "@/components/layout/auth-shell";
+import { guidedEditHref } from "@/components/onboarding/steps";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { PageLoader } from "@/components/ui/page-loader";
@@ -27,7 +28,7 @@ const EMAIL_NOTICES: Record<string, { tone: "ok" | "info" | "err"; text: string 
 
 /**
  * User Profile Dashboard: GET /users/me + GET /users/me/profile. Every section is edited in its
- * onboarding step (opened with `?from=profile`, which returns here with `?saved=1`).
+ * onboarding step (section edits and the guided Edit profile return here with `?saved=1`).
  */
 export function ProfileDashboard() {
   const user = useCurrentUser();
@@ -66,7 +67,7 @@ export function ProfileDashboard() {
             </div>
             {hasProfile ? (
               <div className="actions">
-                <Link className="btn btn-ghost btn-sm" href="/onboarding/basic?from=profile">
+                <Link className="btn btn-ghost btn-sm" href={guidedEditHref(0)}>
                   <Pencil className="ic ic-sm" />
                   Edit profile
                 </Link>

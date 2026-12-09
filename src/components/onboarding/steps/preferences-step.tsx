@@ -117,6 +117,7 @@ export function PreferencesStep() {
       description="Tell us what you're looking for. We'll only match you with roles that fit."
       onSaveExit={() => void nav.exit(persist)}
       onLeave={(href) => void nav.go(persist, href)}
+      dirty={edited !== null}
       loading={prefs.isPending}
       footer={<OnboardingFooter stepIndex={1} onBack={() => void nav.back(persist)} onContinue={() => void nav.next(persist)} loading={nav.busy || prefs.isPending} />}
     >

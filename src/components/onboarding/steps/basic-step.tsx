@@ -26,7 +26,7 @@ import {
 } from "@/lib/profile/schema";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import { OnboardingFooter, OnboardingShell } from "../onboarding-shell";
-import { useStepNav } from "../use-step-nav";
+import { useShowsSection, useStepNav } from "../use-step-nav";
 
 const EXPERIENCE = EXPERIENCE_RANGES.map((r) => r.label);
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -52,6 +52,7 @@ type BasicValues = z.infer<typeof basicSchema>;
 /** Step 1 — persisted to the profile API (POST when new, PATCH when it already exists). */
 export function BasicStep() {
   const nav = useStepNav(0);
+  const shows = useShowsSection();
   const user = useCurrentUser();
   const profile = useProfile();
   const create = useCreateProfile();
@@ -158,6 +159,10 @@ export function BasicStep() {
     new Promise<boolean>((resolve) => void handleSubmit(async (v) => resolve(await persist(v)), () => resolve(false))());
 
   const mutationError = (create.error ?? update.error) as ApiError | null;
+  // A saved value outside the section being edited can still fail validation; say so instead of failing silently.
+  const hiddenInvalid =
+    (!shows("personal") && Boolean(errors.fullName || errors.headline)) ||
+    (!shows("contact") && Boolean(errors.phone || errors.dial || errors.city || errors.state || errors.country));
   const loadError = profile.error instanceof ApiError ? profile.error : null;
 
   return (
@@ -171,10 +176,15 @@ export function BasicStep() {
         }
         description="This helps us find the best job opportunities for you."
         onSaveExit={() => void nav.exit(validated)}
+        dirty={isDirty || Boolean(pendingPhoto)}
         footer={<OnboardingFooter stepIndex={0} loading={nav.busy} />}
       >
         {loadError ? <Notice tone="err">{loadError.message}</Notice> : null}
         {mutationError ? <Notice tone="err">{mutationError.message}</Notice> : null}
+        {hiddenInvalid ? (
+          <Notice tone="err">Some of your other saved details need fixing first. Edit Profile shows every field.</Notice>
+        ) : null}
+        {shows("personal") ? (
         <div className="photo-up">
           <ProfileAvatar profile={profile.data} user={user.data} preview={pendingPhoto?.url}>
             <span className="cam">
@@ -224,7 +234,10 @@ export function BasicStep() {
             </span>
           </div>
         </div>
+        ) : null}
         <div className="grid-2">
+          {shows("personal") ? (
+          <>
           <TextField
             id="ob-name"
             label="Full name"
@@ -243,6 +256,10 @@ export function BasicStep() {
             error={errors.headline?.message ?? mutationError?.fieldErrors.professional_headline}
             {...register("headline")}
           />
+          </>
+          ) : null}
+          {shows("contact") ? (
+          <>
           <TextField
             id="ob-email"
             label="Email address"
@@ -324,6 +341,9 @@ export function BasicStep() {
             error={errors.country?.message ?? mutationError?.fieldErrors.country_code}
             {...register("country")}
           />
+          </>
+          ) : null}
+          {shows("personal") ? (
           <SelectField
             id="ob-experience"
             label="Total experience"
@@ -332,6 +352,7 @@ export function BasicStep() {
             placeholder="Select"
             {...register("totalExperience")}
           />
+          ) : null}
         </div>
       </OnboardingShell>
     </form>

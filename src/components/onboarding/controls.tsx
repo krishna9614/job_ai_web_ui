@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Plus, X, type LucideIcon } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 /** Design `.tags` box: chips with remove buttons plus an inline "Add" entry (Enter to add). */
 export function TagInput({
@@ -23,6 +23,15 @@ export function TagInput({
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const full = max !== undefined && values.length >= max;
+  const typing = Boolean(draft.trim());
+
+  // Text not yet added as a tag is still an unsaved edit: warn before a reload or tab close drops it.
+  useEffect(() => {
+    if (!typing) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [typing]);
 
   const commit = () => {
     const value = draft.trim();

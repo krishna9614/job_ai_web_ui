@@ -3,7 +3,7 @@
 import { Award, Briefcase, Code, GraduationCap, Pencil, Target, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { stepHref } from "@/components/onboarding/steps";
+import { sectionEditHref, type EditSectionId } from "@/components/onboarding/steps";
 import { usePreferences, useSetupList, useSkills } from "@/hooks/use-profile-setup";
 import { countryName } from "@/lib/profile/countries";
 import {
@@ -28,20 +28,18 @@ function SetupCard({
   title,
   caption,
   icon: Icon,
-  step,
   empty,
   children,
 }: {
-  id: string;
+  id: EditSectionId;
   title: string;
   caption: string;
   icon: LucideIcon;
-  step: number;
   /** Shown instead of the details when none of them are filled in. */
   empty?: EmptyState | false;
   children: ReactNode;
 }) {
-  const href = `${stepHref(step)}?from=profile`;
+  const href = sectionEditHref(id);
   return (
     <section className="card sec-card" id={`section-${id}`} aria-labelledby={`section-${id}-title`}>
       <div className="sec-head">
@@ -137,7 +135,6 @@ export function SetupSections({ profile }: { profile: Profile }) {
         title="Career preferences"
         caption="What JobAI matches you with"
         icon={Target}
-        step={1}
         empty={
           prefsEmpty && {
             title: "No career preferences yet",
@@ -165,7 +162,6 @@ export function SetupSections({ profile }: { profile: Profile }) {
         title="Work experience"
         caption="Roles used to tailor your resumes"
         icon={Briefcase}
-        step={2}
         empty={
           experienceQuery.isSuccess &&
           !experience.length && {
@@ -192,7 +188,6 @@ export function SetupSections({ profile }: { profile: Profile }) {
         title="Skills & expertise"
         caption="Improves match accuracy"
         icon={Code}
-        step={3}
         empty={
           skillsQuery.isSuccess &&
           !skills.length && {
@@ -213,7 +208,6 @@ export function SetupSections({ profile }: { profile: Profile }) {
         title="Education & certifications"
         caption="Qualifications recruiters look for"
         icon={GraduationCap}
-        step={5}
         empty={
           educationQuery.isSuccess &&
           certificationsQuery.isSuccess &&
@@ -253,7 +247,6 @@ export function SetupSections({ profile }: { profile: Profile }) {
         title="Additional information"
         caption="Eligibility, languages and notifications"
         icon={Award}
-        step={5}
         empty={
           additionalEmpty && {
             title: "No additional details yet",
