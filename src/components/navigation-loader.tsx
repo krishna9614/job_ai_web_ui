@@ -13,6 +13,8 @@ function isPageChange(event: MouseEvent): boolean {
     return false;
   const link = (event.target as Element | null)?.closest?.("a[href]");
   if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download")) return false;
+  // The link's own handler navigates (and calls startNavigation) only once it's ready, e.g. after saving.
+  if (link.hasAttribute("data-manual-navigation")) return false;
   if (link.target && link.target !== "_self") return false;
   const url = new URL(link.href, window.location.href);
   if (url.origin !== window.location.origin || url.pathname.startsWith("/api/")) return false;
