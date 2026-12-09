@@ -510,8 +510,9 @@ h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .ob-foot .btn-ghost { gap: 8px; }
 .ob-foot-r { display: flex; align-items: center; gap: 20px; margin-left: auto; }
 .ob-foot-l { display: flex; align-items: center; gap: 8px; }
-.confirm-backdrop { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 20px; background: rgba(16, 38, 30, .32); }
-.confirm-dialog { width: 100%; max-width: 420px; padding: 24px; }
+.confirm-dialog { width: calc(100% - 40px); max-width: 420px; padding: 0; margin: auto; border: 0; color: inherit; }
+.confirm-dialog::backdrop { background: rgba(16, 38, 30, .32); }
+.confirm-body { padding: 24px; }
 .confirm-dialog h4 { font-size: 17px; letter-spacing: -0.01em; }
 .confirm-dialog p { color: var(--muted); font-size: 14px; margin: 6px 0 20px; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }

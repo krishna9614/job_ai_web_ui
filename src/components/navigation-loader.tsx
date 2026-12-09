@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/page-loader";
 import { useNavigationStore } from "@/stores/navigation-store";
@@ -31,6 +31,7 @@ export function NavigationLoader() {
   const { navigating, start, stop, setUnsaved } = useNavigationStore();
   /** A page the user tried to open while the current one has unsaved changes. */
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -62,11 +63,10 @@ export function NavigationLoader() {
     };
   }, [navigating, stop]);
 
+  // showModal() makes the page behind inert, so focus and keys can't reach the form while asking.
   useEffect(() => {
-    if (!leavingTo) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setLeavingTo(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const dialog = dialogRef.current;
+    if (leavingTo && dialog && !dialog.open) dialog.showModal();
   }, [leavingTo]);
 
   const discard = () => {
@@ -80,15 +80,16 @@ export function NavigationLoader() {
   return (
     <>
       {leavingTo ? (
-        <div className="confirm-backdrop" onClick={() => setLeavingTo(null)}>
-          <div
-            className="card confirm-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="unsaved-title"
-            aria-describedby="unsaved-desc"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <dialog
+          ref={dialogRef}
+          className="card confirm-dialog"
+          role="alertdialog"
+          aria-labelledby="unsaved-title"
+          aria-describedby="unsaved-desc"
+          onCancel={(e) => (e.preventDefault(), setLeavingTo(null))}
+          onClick={(e) => e.target === e.currentTarget && setLeavingTo(null)}
+        >
+          <div className="confirm-body">
             <h4 id="unsaved-title">Discard unsaved changes?</h4>
             <p id="unsaved-desc">You have changes on this page that aren&apos;t saved. If you leave now, they&apos;ll be lost.</p>
             <div className="confirm-actions">
@@ -100,7 +101,7 @@ export function NavigationLoader() {
               </Button>
             </div>
           </div>
-        </div>
+        </dialog>
       ) : null}
       {navigating ? <PageLoader overlay /> : null}
     </>
