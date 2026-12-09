@@ -89,6 +89,7 @@ export function OnboardingShell({
                     <Link
                       className={`ob-step ${state}`}
                       href={stepHref(i)}
+                      data-manual-navigation={onLeave ? "" : undefined}
                       onClick={
                         onLeave
                           ? (e) => {

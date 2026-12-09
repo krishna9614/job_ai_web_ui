@@ -7,12 +7,12 @@ import { useEffect, useState } from "react";
 import { Leaves } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { PageLoader } from "@/components/ui/page-loader";
 import { useCurrentUser } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { ApiError } from "@/lib/api/errors";
 import { ChangeEmailCard } from "./change-email-card";
 import { DashboardHeader } from "./dashboard-header";
-import { DashboardSkeleton } from "./dashboard-skeleton";
 import { AccountCard, ProfileSections, ProfileSummaryCard } from "./profile-view";
 import { PROFILE_SECTIONS } from "./sections";
 
@@ -86,7 +86,7 @@ export function ProfileDashboard() {
           ) : null}
 
           {loading ? (
-            <DashboardSkeleton />
+            <PageLoader label="Loading your profile…" />
           ) : loadError ? (
             <div className="card empty-card" role="alert">
               <h2>

@@ -2,10 +2,12 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { NavigationLoader } from "@/components/navigation-loader";
 import { setUnauthorizedHandler } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useAuthStore } from "@/stores/auth-store";
+import { startNavigation } from "@/stores/navigation-store";
 
 function makeQueryClient() {
   return new QueryClient({
@@ -30,10 +32,18 @@ export function Providers({ children }: { children: ReactNode }) {
       queryClient.clear();
       markSessionExpired();
       const next = `${window.location.pathname}${window.location.search}`;
+      startNavigation();
       router.replace(`/login?next=${encodeURIComponent(next)}`);
     });
     return () => setUnauthorizedHandler(null);
   }, [queryClient, markSessionExpired, router]);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+      <Suspense fallback={null}>
+        <NavigationLoader />
+      </Suspense>
+    </QueryClientProvider>
+  );
 }

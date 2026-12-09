@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api/errors";
 import { signupSchema, type SignupValues } from "@/lib/validation/auth";
 import { MissingPasswordRules } from "./password-rules";
 import { SocialButtons, socialUnavailableMessage } from "./social-buttons";
+import { startNavigation } from "@/stores/navigation-store";
 
 export function SignupForm() {
   const router = useRouter();
@@ -50,6 +51,7 @@ export function SignupForm() {
       {
         onSuccess: (result) => {
           setNavigating(true);
+          startNavigation();
           router.replace(result.email_confirmation_required ? "/verify-email" : "/onboarding/basic");
         },
       },
