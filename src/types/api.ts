@@ -36,6 +36,8 @@ export interface Profile extends ProfileSetupFields {
   middle_name: string | null;
   last_name: string | null;
   preferred_name: string | null;
+  /** First, middle and last name joined; the display name everywhere. */
+  full_name: string;
   phone_country_code: string | null;
   phone_number: string | null;
   city: string | null;
@@ -86,7 +88,7 @@ export type WorkAuthorizationStatus = "citizen" | "permanent_resident" | "work_v
 
 export type ProfileFields = Omit<
   Profile,
-  "user_id" | "created_at" | "updated_at" | "has_profile_photo" | keyof ProfileSetupFields
+  "user_id" | "full_name" | "created_at" | "updated_at" | "has_profile_photo" | keyof ProfileSetupFields
 >;
 
 /** POST /users/me/profile: first_name is required, everything else optional. */

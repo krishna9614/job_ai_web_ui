@@ -3,19 +3,13 @@ import { countryName } from "./countries";
 
 export function displayName(profile: Profile | null | undefined, user?: User | null): string {
   if (profile) {
-    return [profile.preferred_name || profile.first_name, profile.last_name].filter(Boolean).join(" ");
+    return profile.full_name;
   }
   return user?.email.split("@")[0] ?? "";
 }
 
-export function legalName(profile: Profile): string {
-  return [profile.first_name, profile.middle_name, profile.last_name].filter(Boolean).join(" ");
-}
-
 export function initials(profile: Profile | null | undefined, user?: User | null): string {
-  const source = profile
-    ? [profile.preferred_name || profile.first_name, profile.last_name].filter(Boolean).join(" ")
-    : (user?.email ?? "");
+  const source = profile ? profile.full_name : (user?.email ?? "");
   const parts = source.split(/[\s@._-]+/).filter(Boolean);
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0]?.slice(0, 2) ?? "?")).toUpperCase();
 }
