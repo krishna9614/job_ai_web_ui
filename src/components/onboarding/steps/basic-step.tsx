@@ -129,11 +129,14 @@ export function BasicStep() {
 
   const persist = async (values: BasicValues): Promise<boolean> => {
     const current = profile.data;
+    // Untouched names stay as saved (a contact-only save must not move a middle name into First name).
+    const nameEdited =
+      !current ||
+      values.firstName !== [current.first_name, current.middle_name].filter(Boolean).join(" ") ||
+      values.lastName !== (current.last_name ?? "");
     const next: ProfileFormValues = {
       ...profileToForm(current),
-      first_name: values.firstName,
-      middle_name: "",
-      last_name: values.lastName,
+      ...(nameEdited ? { first_name: values.firstName, middle_name: "", last_name: values.lastName } : {}),
       professional_headline: values.headline,
       phone_country_code: values.phone ? values.dial : "",
       phone_number: values.phone,
