@@ -131,7 +131,7 @@ export function ExperienceStep() {
   const employed = prefs.data?.employment_status === "employed";
 
   const set = (patch: Partial<Role>) => setEditing((e) => ({ ...e, ...patch }));
-  const hasInput = Boolean(editing.company || editing.title || editing.start);
+  const hasInput = Boolean(editing.company || editing.title || editing.start || editing.salary);
   const errors = showErrors ? problems(editing, employed) : {};
   const isEdit = roles.some((r) => r.key === editing.key);
 
