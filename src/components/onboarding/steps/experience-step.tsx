@@ -311,7 +311,11 @@ export function ExperienceStep() {
               inputMode="decimal"
               placeholder="18,00,000"
               value={editing.salary}
-              onChange={(e) => set({ salary: sanitizeSalaryInput(e.target.value).replace(/-/g, "") })}
+              onChange={(e) => {
+                const typed = (e.nativeEvent as InputEvent).inputType === "insertText";
+                // As in Expected salary: typed letters are dropped; a pasted range or "18L" is kept so Save rejects it.
+                set({ salary: typed ? sanitizeSalaryInput(e.target.value) : e.target.value });
+              }}
             />
           </InputBox>
         </FieldShell>
