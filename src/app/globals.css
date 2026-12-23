@@ -607,7 +607,7 @@ button { font-family: inherit; }
     font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer;
   }
   .input select option[value=""] { color: #A3ABA6; }
-  .input select option:hover, .input select option:focus-visible { background: #F0F7F2; color: var(--primary); outline: none; }
+  .input select option:hover, .input select option:focus-visible { background: #F0F7F2; color: var(--primary); outline: 2px solid transparent; outline-offset: -2px; }
   .input select option:checked { background: #E5F2EA; color: var(--primary); font-weight: 700; }
   .input select option[value=""]:checked:not(:hover, :focus-visible) { background: transparent; color: #A3ABA6; font-weight: 500; }
   .input select option::checkmark { order: 1; margin-left: auto; color: var(--primary); }
