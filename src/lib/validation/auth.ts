@@ -38,7 +38,11 @@ const fullName = z
   .min(1, "Full name is required")
   .max(200, "Full name must be at most 200 characters")
   .refine((v) => /\p{L}/u.test(v), "Full name must contain letters")
-  .refine((v) => v.split(/\s+/).every((part) => part.length <= 100), "Each part of the name must be at most 100 characters");
+  // Sign-up saves the last word as the last name and the rest as the first name.
+  .refine((v) => {
+    const parts = v.split(/\s+/);
+    return parts.pop()!.length <= 100 && parts.join(" ").length <= 100;
+  }, "First and last name must each be at most 100 characters");
 
 export const loginSchema = z.object({
   email,

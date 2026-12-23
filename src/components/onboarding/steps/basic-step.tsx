@@ -15,7 +15,6 @@ import { useDeletePhoto, useUploadPhoto } from "@/hooks/use-media";
 import { useCreateProfile, useProfile, useUpdateProfile } from "@/hooks/use-profile";
 import { ApiError } from "@/lib/api/errors";
 import { normalizePhoneInput, PHONE_COUNTRIES, phoneDigitsFor } from "@/lib/profile/countries";
-import { splitEditedName } from "@/lib/profile/location";
 import { EXPERIENCE_RANGES, experienceLabel } from "@/lib/profile/setup-options";
 import {
   profileFormSchema,
@@ -24,7 +23,6 @@ import {
   toUpdatePayload,
   type ProfileFormValues,
 } from "@/lib/profile/schema";
-import { useOnboardingStore } from "@/stores/onboarding-store";
 import { OnboardingFooter, OnboardingShell } from "../onboarding-shell";
 import { useShowsSection, useStepNav } from "../use-step-nav";
 
@@ -32,8 +30,17 @@ const EXPERIENCE = EXPERIENCE_RANGES.map((r) => r.label);
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
+const personName = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} is required`)
+    .max(100, `${label} must be at most 100 characters`)
+    .refine((v) => /\p{L}/u.test(v), `${label} must contain letters`);
+
 const basicSchema = z.object({
-  fullName: z.string().trim().min(1, "Full name is required").max(300, "Name is too long"),
+  firstName: personName("First name"),
+  lastName: personName("Last name"),
   headline: profileFormSchema.shape.professional_headline,
   dial: profileFormSchema.shape.phone_country_code,
   phone: profileFormSchema.shape.phone_number,
@@ -57,7 +64,6 @@ export function BasicStep() {
   const profile = useProfile();
   const create = useCreateProfile();
   const update = useUpdateProfile();
-  const { draft } = useOnboardingStore();
   const uploadPhoto = useUploadPhoto();
   const deletePhoto = useDeletePhoto();
   /** Picked before the profile exists; uploaded right after it is created. */
@@ -73,7 +79,7 @@ export function BasicStep() {
     formState: { errors, isDirty },
   } = useForm<BasicValues>({
     resolver: zodResolver(basicSchema),
-    defaultValues: { fullName: "", headline: "", dial: "+91", phone: "", city: "", state: "", country: "", totalExperience: "" },
+    defaultValues: { firstName: "", lastName: "", headline: "", dial: "+91", phone: "", city: "", state: "", country: "", totalExperience: "" },
   });
 
   const dial = useWatch({ control, name: "dial" });
@@ -84,7 +90,9 @@ export function BasicStep() {
     if (profile.isPending || isDirty) return;
     const p = profile.data;
     reset({
-      fullName: p ? [p.first_name, p.middle_name, p.last_name].filter(Boolean).join(" ") : draft.fullNameHint,
+      // A middle name saved before first/last editing joins the first name; saving then clears middle_name.
+      firstName: [p?.first_name, p?.middle_name].filter(Boolean).join(" "),
+      lastName: p?.last_name ?? "",
       headline: p?.professional_headline ?? "",
       dial: p?.phone_country_code || "+91",
       phone: (p?.phone_number ?? "").replace(/\D/g, ""),
@@ -93,7 +101,7 @@ export function BasicStep() {
       country: p?.country_code ?? "",
       totalExperience: experienceLabel(p?.total_experience_years),
     });
-  }, [profile.isPending, profile.data, draft.fullNameHint, isDirty, reset]);
+  }, [profile.isPending, profile.data, isDirty, reset]);
 
   useEffect(() => () => void (pendingPhoto && URL.revokeObjectURL(pendingPhoto.url)), [pendingPhoto]);
 
@@ -121,9 +129,14 @@ export function BasicStep() {
 
   const persist = async (values: BasicValues): Promise<boolean> => {
     const current = profile.data;
+    // Untouched names stay as saved (a contact-only save must not move a middle name into First name).
+    const nameEdited =
+      !current ||
+      values.firstName !== [current.first_name, current.middle_name].filter(Boolean).join(" ") ||
+      values.lastName !== (current.last_name ?? "");
     const next: ProfileFormValues = {
       ...profileToForm(current),
-      ...splitEditedName(values.fullName, current),
+      ...(nameEdited ? { first_name: values.firstName, middle_name: "", last_name: values.lastName } : {}),
       professional_headline: values.headline,
       phone_country_code: values.phone ? values.dial : "",
       phone_number: values.phone,
@@ -161,7 +174,7 @@ export function BasicStep() {
   const mutationError = (create.error ?? update.error) as ApiError | null;
   // A saved value outside the section being edited can still fail validation; say so instead of failing silently.
   const hiddenInvalid =
-    (!shows("personal") && Boolean(errors.fullName || errors.headline)) ||
+    (!shows("personal") && Boolean(errors.firstName || errors.lastName || errors.headline)) ||
     (!shows("contact") && Boolean(errors.phone || errors.dial || errors.city || errors.state || errors.country));
   const loadError = profile.error instanceof ApiError ? profile.error : null;
 
@@ -239,14 +252,24 @@ export function BasicStep() {
           {shows("personal") ? (
           <>
           <TextField
-            id="ob-name"
-            label="Full name"
+            id="ob-first-name"
+            label="First name"
             required
             icon={User}
-            autoComplete="name"
-            placeholder="Jessica Morgan"
-            error={errors.fullName?.message ?? mutationError?.fieldErrors.first_name}
-            {...register("fullName")}
+            autoComplete="given-name"
+            placeholder="Jessica"
+            error={errors.firstName?.message ?? mutationError?.fieldErrors.first_name}
+            {...register("firstName")}
+          />
+          <TextField
+            id="ob-last-name"
+            label="Last name"
+            required
+            icon={User}
+            autoComplete="family-name"
+            placeholder="Morgan"
+            error={errors.lastName?.message ?? mutationError?.fieldErrors.last_name}
+            {...register("lastName")}
           />
           <TextField
             id="ob-headline"
@@ -255,6 +278,14 @@ export function BasicStep() {
             placeholder="Senior Product Designer"
             error={errors.headline?.message ?? mutationError?.fieldErrors.professional_headline}
             {...register("headline")}
+          />
+          <SelectField
+            id="ob-experience"
+            label="Total experience"
+            icon={Clock}
+            options={EXPERIENCE}
+            placeholder="Select"
+            {...register("totalExperience")}
           />
           </>
           ) : null}
@@ -342,16 +373,6 @@ export function BasicStep() {
             {...register("country")}
           />
           </>
-          ) : null}
-          {shows("personal") ? (
-          <SelectField
-            id="ob-experience"
-            label="Total experience"
-            icon={Clock}
-            options={EXPERIENCE}
-            placeholder="Select"
-            {...register("totalExperience")}
-          />
           ) : null}
         </div>
       </OnboardingShell>

@@ -11,7 +11,6 @@ import {
   formatLocation,
   formatPhone,
   humanise,
-  legalName,
   prettyUrl,
 } from "@/lib/profile/format";
 import { experienceLabel } from "@/lib/profile/setup-options";
@@ -157,7 +156,7 @@ export function ProfileSections({ profile }: { profile: Profile }) {
     <div className="dash-sections">
       <SectionCard id="personal">
         <dl className="info-grid">
-          <Info label="Full name" value={legalName(profile)} />
+          <Info label="Full name" value={profile.full_name} />
           <Info label="Professional headline" value={profile.professional_headline} />
           <Info label="Total experience" value={experienceLabel(profile.total_experience_years)} />
         </dl>
