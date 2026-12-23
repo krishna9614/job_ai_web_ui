@@ -175,10 +175,13 @@ export function SetupSections({ profile }: { profile: Profile }) {
         <Rows
           rows={experience.map((e) => ({
             key: e.id,
-            title: `${e.job_title} · ${e.company_name}`,
+            title: join([e.job_title, e.company_name]),
             detail: join([
               e.employment_type ? EMPLOYMENT_TYPE_LABELS[e.employment_type] : null,
               `${monthLabel(e.start_date)} – ${e.is_current ? "Present" : monthLabel(e.end_date, "—")}`,
+              e.annual_salary === null
+                ? null
+                : `${e.is_current ? "CTC" : "Last drawn"} ${e.salary_currency} ${formatSalary(e.annual_salary, e.salary_currency)}/yr`,
             ]),
           }))}
         />
