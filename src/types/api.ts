@@ -124,7 +124,7 @@ export type PreferencesUpdate = Partial<Omit<Preferences, "updated_at">>;
 
 export interface Experience {
   id: string;
-  company_name: string;
+  company_name: string | null;
   job_title: string;
   employment_type: EmploymentType | null;
   work_arrangement: WorkType | null;
@@ -136,6 +136,9 @@ export interface Experience {
   end_date: string | null;
   is_current: boolean;
   description: string | null;
+  /** Per year: current CTC for a current role, last drawn salary for a past one. */
+  annual_salary: number | null;
+  salary_currency: string | null;
 }
 
 export type SkillCategory = "technical" | "soft" | "tool";
