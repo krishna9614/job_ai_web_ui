@@ -595,7 +595,7 @@ button { font-family: inherit; }
   .input select::picker-icon { display: none; }
   .input:has(> select) { anchor-name: --select-box; anchor-scope: --select-box; }
   .input select::picker(select) {
-    margin: 6px 0; padding: 6px; max-height: 300px; overflow-y: auto;
+    margin: 6px 0; padding: 6px; max-height: min(300px, calc(100% - 12px)); overflow-y: auto;
     border: 1px solid var(--border); border-radius: 14px; background: var(--white);
     box-shadow: 0 16px 40px rgba(20, 45, 35, .14), 0 3px 10px rgba(20, 45, 35, .07);
     min-inline-size: max(anchor-size(self-inline), 120px);
